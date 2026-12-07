@@ -1,0 +1,831 @@
+{% extends "portal/base.html" %}
+{% block title %}Cashier POS — ShelfLife{% endblock %}
+{% block content %}
+<style>
+  .pos-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+
+  .pos-header h1 {
+    font-size: 24px;
+    font-weight: 800;
+    color: #152118;
+    margin-bottom: 2px;
+  }
+
+  .pos-header p {
+    font-size: 13px;
+    color: #59675E;
+  }
+
+  .pos-tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .pos-tab-btn {
+    background: #FFFFFF;
+    color: #1B241D;
+    border: 1px solid #CFD8D2;
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .pos-tab-btn.active {
+    background: #1B5E20;
+    border-color: #1B5E20;
+    color: #FFFFFF;
+  }
+
+  .pos-section {
+    display: none;
+  }
+
+  .pos-section.active {
+    display: block;
+  }
+
+  .pos-grid {
+    display: grid;
+    grid-template-columns: 1.55fr 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+
+  .pos-toolbar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  .pos-search-input {
+    flex: 1;
+    min-width: 190px;
+    padding: 8px 12px;
+    border: 1px solid #C8D2CB;
+    border-radius: 6px;
+    font-size: 13.5px;
+    background: #FFFFFF;
+  }
+
+  .pos-cat-select {
+    padding: 8px 10px;
+    border: 1px solid #C8D2CB;
+    border-radius: 6px;
+    font-size: 13px;
+    background: #FFFFFF;
+    min-width: 135px;
+  }
+
+  .pos-catalog-scroll {
+    max-height: 540px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  .pos-products-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+    gap: 12px;
+  }
+
+  .pos-prod-card {
+    background: #FFFFFF;
+    border: 1px solid #DCE4DF;
+    border-radius: 8px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+
+  .pos-prod-card:hover {
+    border-color: #1B5E20;
+    box-shadow: 0 4px 12px rgba(27, 94, 32, 0.08);
+  }
+
+  .pos-prod-card.expired-blocked {
+    background: #FFF9F9;
+    border-color: #E5A9A9;
+  }
+
+  .pos-prod-top {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+
+  .pos-thumb {
+    width: 48px;
+    height: 48px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+    overflow: hidden;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+  }
+
+  .pos-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .pos-prod-name {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #152118;
+    line-height: 1.25;
+  }
+
+  .pos-prod-sku {
+    font-size: 11px;
+    color: #617066;
+    margin-top: 2px;
+  }
+
+  .pos-prod-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    padding-top: 8px;
+    border-top: 1px solid #EEF2EF;
+  }
+
+  .pos-price {
+    font-size: 15px;
+    font-weight: 800;
+    color: #1B5E20;
+  }
+
+  .pos-stock-pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #E8F5E9;
+    color: #1B5E20;
+  }
+
+  .pos-stock-pill.low {
+    background: #FFF8E1;
+    color: #9A6700;
+  }
+
+  .pos-stock-pill.out {
+    background: #FFEBEE;
+    color: #B71C1C;
+  }
+
+  .pos-add-btn {
+    width: 100%;
+    background: #1B5E20;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .pos-add-btn:hover:not(:disabled) {
+    background: #144818;
+  }
+
+  .pos-add-btn:disabled {
+    background: #C8D1CC;
+    color: #5D6B62;
+    cursor: not-allowed;
+  }
+
+  .cart-table-wrap {
+    max-height: 290px;
+    overflow-y: auto;
+    border: 1px solid #E4ECE7;
+    border-radius: 6px;
+    margin-bottom: 14px;
+  }
+
+  .qty-mini-btn {
+    background: #EEF3F0;
+    border: 1px solid #C7D4CC;
+    color: #152118;
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    font-weight: 800;
+    cursor: pointer;
+    line-height: 1;
+  }
+
+  .qty-mini-btn:hover {
+    background: #DCE7E0;
+  }
+
+  .cart-total-box {
+    background: #F4F8F5;
+    border: 1px solid #D3E2D8;
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+  }
+
+  .cart-total-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 18px;
+    font-weight: 800;
+    color: #152118;
+  }
+
+  .cart-total-amount {
+    color: #1B5E20;
+    font-size: 22px;
+  }
+
+  .pos-alert-box {
+    display: none;
+    background: #FFEBEE;
+    border: 1px solid #EF9A9A;
+    color: #B71C1C;
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+
+  .receipt-card {
+    background: #F9FBF9;
+    border: 1.5px solid #1B5E20;
+    border-radius: 8px;
+    padding: 14px;
+    margin-top: 14px;
+    display: none;
+  }
+
+  .receipt-card.show {
+    display: block;
+  }
+
+  .sales-scroll-box {
+    max-height: 440px;
+    overflow-y: auto;
+    border: 1px solid #E2E8E4;
+    border-radius: 8px;
+  }
+
+  .sales-scroll-box table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: #F4F7F5;
+  }
+
+  .sales-scroll-box table tfoot td {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    background: #EEF6F0;
+    border-top: 2px solid #1B5E20;
+  }
+
+  @media (max-width: 960px) {
+    .pos-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<div class="pos-header">
+  <div>
+    <h1>ShelfLife Cashier POS</h1>
+  </div>
+  <div class="pos-tabs" id="posTabs">
+    <button type="button" class="pos-tab-btn active" data-tab="register" onclick="switchPosTab('register', this)">POS Register</button>
+    <button type="button" class="pos-tab-btn" data-tab="sales" onclick="switchPosTab('sales', this)">Store Sales Log</button>
+    <button type="button" class="pos-tab-btn" onclick="window.location.reload()">Refresh</button>
+  </div>
+</div>
+
+<!-- TAB 1: POS REGISTER -->
+<div id="tab-register" class="pos-section active">
+  <div class="pos-grid">
+    <!-- LEFT: PRODUCT CATALOG -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Sellable Product Catalog</span>
+        <span id="catalogCountLabel" style="font-size:12px; color:var(--text-muted); font-weight:700;"></span>
+      </div>
+
+      <div class="pos-toolbar">
+        <input type="text" id="posSearchInput" class="pos-search-input" placeholder="Search for product" oninput="renderCatalog()">
+        <select id="posCategorySelect" class="pos-cat-select" onchange="renderCatalog()">
+          <option value="ALL">All Categories</option>
+          <option value="Meat">Meat</option>
+          <option value="Cans">Cans</option>
+          <option value="Juices">Juices</option>
+          <option value="Rice">Rice</option>
+          <option value="Dairy">Dairy</option>
+          <option value="Snacks">Snacks</option>
+          <option value="Condiments">Condiments</option>
+        </select>
+      </div>
+
+      <div class="pos-catalog-scroll">
+        <div id="posProductsGrid" class="pos-products-grid"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: CART & CHECKOUT -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Current Cart</span>
+        <button type="button" class="btn btn-sm" onclick="clearCart()">Clear Cart</button>
+      </div>
+
+      <div id="posAlertBox" class="pos-alert-box"></div>
+
+      <div class="cart-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th style="text-align:center;">Qty</th>
+              <th style="text-align:right;">Subtotal</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="cartTableBody">
+            <tr>
+              <td colspan="4" style="text-align:center; padding:24px; color:var(--text-muted);">Cart is empty. Click Add on a product.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="cart-total-box">
+        <div class="cart-total-row">
+          <span>Total Due:</span>
+          <span id="cartTotalDisplay" class="cart-total-amount">&#8369;0.00</span>
+        </div>
+      </div>
+
+      <button type="button" id="checkoutBtn" class="btn btn-green" style="width:100%; padding:11px; font-size:14px;" onclick="submitCheckout()">
+        Complete Sale &amp; Deduct FEFO Stock
+      </button>
+
+      <div id="receiptCard" class="receipt-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px;">
+          <strong style="color:#1B5E20; font-size:14px;">Sale Receipt #<span id="rcptId"></span></strong>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span id="rcptDate" style="font-size:11.5px; color:var(--text-muted);"></span>
+            <button type="button" class="btn btn-sm" onclick="dismissReceipt()">Hide</button>
+          </div>
+        </div>
+        <div id="rcptItems" style="font-size:12.5px; margin-bottom:8px;"></div>
+        <div style="border-top:1px dashed #B9C9BF; padding-top:8px; display:flex; justify-content:space-between; font-weight:800;">
+          <span>TOTAL PAID:</span>
+          <span id="rcptTotal" style="color:#1B5E20;"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 2: STORE SALES LOG -->
+<div id="tab-sales" class="pos-section">
+  <div class="card">
+    <div class="card-header" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
+      <div>
+        <span class="card-title">All Store Sales</span>
+        <span style="margin-left:10px; font-size:13px; font-weight:800; color:#1B5E20;">
+          Total Sales: &#8369;{{ store_total_sales|default:"0.00" }}
+        </span>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <a href="{% url 'download_sales_report_web' %}" class="btn btn-green btn-sm" style="text-decoration:none;">
+          Download Sales &amp; Total (.CSV)
+        </a>
+        <form method="post" action="{% url 'clear_sales_history_web' %}" style="display:inline;"
+              onsubmit="return confirm('I-clear lahat ng store sales records? Hindi na ito maibabalik.');">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-danger btn-sm">Clear</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="sales-scroll-box">
+      <table>
+        <thead>
+          <tr>
+            <th>Receipt #</th>
+            <th>Date &amp; Time</th>
+            <th>Cashier</th>
+            <th>Items Sold</th>
+            <th style="text-align:right;">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in recent_sales %}
+          <tr>
+            <td style="font-family:monospace; font-weight:700;">#{{ s.id|stringformat:"06d" }}</td>
+            <td style="font-size:12px;">{{ s.created_at|date:"Y-m-d H:i" }}</td>
+            <td>{{ s.cashier.username|default:"Cashier" }}</td>
+            <td style="font-size:12.5px;">
+              {% for item in s.items.all %}
+                <div>{{ item.product_name }} &times; {{ item.quantity }} (&#8369;{{ item.subtotal }})</div>
+              {% empty %}
+                &mdash;
+              {% endfor %}
+            </td>
+            <td style="text-align:right; font-weight:800; color:#1B5E20;">&#8369;{{ s.total }}</td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="5" style="text-align:center; padding:24px; color:var(--text-muted);">No sales recorded yet.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="4" style="text-align:right; font-weight:800; padding:12px;">STORE TOTAL SALES:</td>
+            <td style="text-align:right; font-weight:800; color:#1B5E20; font-size:14px; padding:12px;">
+              &#8369;{{ store_total_sales|default:"0.00" }}
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- CATALOG DATA FROM DJANGO -->
+<div id="posCatalogSource" style="display:none;">
+  {% for p in products %}
+    <span class="pos-raw-item"
+      data-id="{{ p.id }}"
+      data-name="{{ p.name }}"
+      data-sku="{{ p.sku }}"
+      data-category="{{ p.category|default:'General' }}"
+      data-price="{{ p.price }}"
+      data-sellable="{{ p.sellable_quantity|default:0 }}"
+      data-status="{{ p.status }}"
+      data-expiry="{{ p.expiry_date|date:'Y-m-d'|default:'' }}"
+      data-image="{% if p.image %}{{ p.image.url }}{% endif %}"></span>
+  {% endfor %}
+</div>
+
+<script>
+const POS_PRODUCTS = Array.from(document.querySelectorAll("#posCatalogSource .pos-raw-item")).map(el => ({
+  id: parseInt(el.dataset.id, 10),
+  name: el.dataset.name || "",
+  sku: el.dataset.sku || "",
+  category: el.dataset.category || "General",
+  price: parseFloat(el.dataset.price || "0") || 0,
+  sellable: parseInt(el.dataset.sellable || "0", 10) || 0,
+  status: (el.dataset.status || "").toUpperCase(),
+  expiry: el.dataset.expiry || "",
+  image: el.dataset.image || ""
+}));
+
+const POS_CAT_META = {
+  "Meat":       { icon: "🥩", bg: "#FFEBEE" },
+  "Cans":       { icon: "🥫", bg: "#E3F2FD" },
+  "Juices":     { icon: "🧃", bg: "#FFF3E0" },
+  "Rice":       { icon: "🌾", bg: "#F1F8E9" },
+  "Dairy":      { icon: "🥛", bg: "#E8F5E9" },
+  "Snacks":     { icon: "🍿", bg: "#FFFDE7" },
+  "Condiments": { icon: "🫙", bg: "#EFEBE9" },
+  "General":    { icon: "📦", bg: "#F3F6F4" }
+};
+
+const POS_TAB_KEY = "shelflife_pos_active_tab_v1";
+const LAST_RECEIPT_KEY = "shelflife_last_receipt_v1";
+let cart = [];
+
+function getCookie(name) {
+  let cookieValue = null;
+  if (document.cookie && document.cookie !== "") {
+    const cookies = document.cookie.split(";");
+    for (let i = 0; i < cookies.length; i++) {
+      const cookie = cookies[i].trim();
+      if (cookie.substring(0, name.length + 1) === (name + "=")) {
+        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+        break;
+      }
+    }
+  }
+  return cookieValue;
+}
+
+function formatPeso(num) {
+  const n = parseFloat(num || 0) || 0;
+  return "₱" + n.toFixed(2);
+}
+
+function switchPosTab(tabName, btnEl) {
+  document.querySelectorAll("#posTabs .pos-tab-btn").forEach(b => b.classList.remove("active"));
+  if (btnEl) {
+    btnEl.classList.add("active");
+  } else {
+    const matched = document.querySelector('#posTabs .pos-tab-btn[data-tab="' + tabName + '"]');
+    if (matched) matched.classList.add("active");
+  }
+  document.querySelectorAll(".pos-section").forEach(sec => sec.classList.remove("active"));
+  const target = document.getElementById("tab-" + tabName);
+  if (target) target.classList.add("active");
+  try {
+    sessionStorage.setItem(POS_TAB_KEY, tabName);
+  } catch (e) {}
+}
+
+function showPosAlert(msg) {
+  const box = document.getElementById("posAlertBox");
+  if (!msg) {
+    box.style.display = "none";
+    box.textContent = "";
+    return;
+  }
+  box.style.display = "block";
+  box.textContent = msg;
+}
+
+function renderReceiptCard(rcpt) {
+  if (!rcpt || !rcpt.id) return;
+  document.getElementById("rcptId").textContent = rcpt.id;
+  document.getElementById("rcptDate").textContent = rcpt.created_at || "";
+  document.getElementById("rcptItems").innerHTML = (rcpt.items || [])
+    .map(i => "<div>" + i.product_name + " &times; " + i.quantity + " = " + formatPeso(i.subtotal) + "</div>")
+    .join("");
+  document.getElementById("rcptTotal").textContent = formatPeso(rcpt.total);
+  document.getElementById("receiptCard").classList.add("show");
+}
+
+function restoreLastReceipt() {
+  try {
+    const raw = sessionStorage.getItem(LAST_RECEIPT_KEY);
+    if (!raw) return;
+    renderReceiptCard(JSON.parse(raw));
+  } catch (e) {}
+}
+
+function dismissReceipt() {
+  document.getElementById("receiptCard").classList.remove("show");
+  try {
+    sessionStorage.removeItem(LAST_RECEIPT_KEY);
+  } catch (e) {}
+}
+
+function renderThumb(p) {
+  const meta = POS_CAT_META[p.category] || POS_CAT_META["General"];
+  if (p.image) {
+    return '<span class="pos-thumb"><img src="' + p.image + '" alt="' + p.name.replace(/"/g, "&quot;") + '" onerror="this.parentNode.style.background=\'' + meta.bg + '\'; this.parentNode.textContent=\'' + meta.icon + '\';"></span>';
+  }
+  return '<span class="pos-thumb" style="background:' + meta.bg + ';">' + meta.icon + "</span>";
+}
+
+function renderCatalog() {
+  const q = (document.getElementById("posSearchInput").value || "").trim().toLowerCase();
+  const cat = document.getElementById("posCategorySelect").value || "ALL";
+  const grid = document.getElementById("posProductsGrid");
+
+  const filtered = POS_PRODUCTS.filter(p => {
+    const matchesCat = cat === "ALL" || p.category.toLowerCase() === cat.toLowerCase();
+    const matchesQuery = !q ||
+      p.name.toLowerCase().includes(q) ||
+      p.sku.toLowerCase().includes(q) ||
+      p.category.toLowerCase().includes(q);
+    return matchesCat && matchesQuery;
+  });
+
+  document.getElementById("catalogCountLabel").textContent = filtered.length + " item(s)";
+
+  if (filtered.length === 0) {
+    grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:28px; color:var(--text-muted);">No matching products found.</div>';
+    return;
+  }
+
+  grid.innerHTML = filtered.map(p => {
+    const isExpired = p.status === "EXPIRED" || (p.sellable <= 0 && p.status === "EXPIRED");
+    const isOut = p.sellable <= 0;
+    const stockClass = isOut ? "out" : (p.sellable <= 5 ? "low" : "");
+    const statusBadge = p.status ? '<span class="badge badge-' + p.status + '">' + p.status + "</span>" : "";
+
+    let btnHtml = "";
+    if (isExpired) {
+      btnHtml = '<button type="button" class="pos-add-btn" disabled>Expired — Blocked</button>';
+    } else if (isOut) {
+      btnHtml = '<button type="button" class="pos-add-btn" disabled>Out of Stock</button>';
+    } else {
+      btnHtml = '<button type="button" class="pos-add-btn" onclick="addToCart(' + p.id + ')">+ Add to Cart</button>';
+    }
+
+    return (
+      '<div class="pos-prod-card ' + (isExpired ? "expired-blocked" : "") + '">' +
+        '<div>' +
+          '<div class="pos-prod-top">' +
+            renderThumb(p) +
+            '<div style="min-width:0; flex:1;">' +
+              '<div class="pos-prod-name">' + p.name + "</div>" +
+              '<div class="pos-prod-sku">' + p.sku + " &bull; " + p.category + "</div>" +
+              (p.expiry ? '<div class="pos-prod-sku">Earliest Exp: ' + p.expiry + "</div>" : "") +
+            "</div>" +
+          "</div>" +
+          (statusBadge ? '<div style="margin-top:8px;">' + statusBadge + "</div>" : "") +
+        "</div>" +
+        '<div>' +
+          '<div class="pos-prod-meta" style="margin-bottom:8px;">' +
+            '<span class="pos-price">' + formatPeso(p.price) + "</span>" +
+            '<span class="pos-stock-pill ' + stockClass + '">' + p.sellable + " sellable</span>" +
+          "</div>" +
+          btnHtml +
+        "</div>" +
+      "</div>"
+    );
+  }).join("");
+}
+
+function addToCart(productId) {
+  showPosAlert("");
+  const prod = POS_PRODUCTS.find(p => p.id === productId);
+  if (!prod) return;
+
+  if (prod.status === "EXPIRED") {
+    showPosAlert(prod.name + " (" + prod.sku + ") is EXPIRED and cannot be sold.");
+    return;
+  }
+  if (prod.sellable <= 0) {
+    showPosAlert(prod.name + " (" + prod.sku + ") has no sellable stock.");
+    return;
+  }
+
+  const existing = cart.find(c => c.product_id === productId);
+  const currentQty = existing ? existing.quantity : 0;
+  if (currentQty + 1 > prod.sellable) {
+    showPosAlert("Only " + prod.sellable + " sellable unit(s) available for " + prod.name + ".");
+    return;
+  }
+
+  if (existing) {
+    existing.quantity += 1;
+  } else {
+    cart.push({
+      product_id: prod.id,
+      name: prod.name,
+      sku: prod.sku,
+      price: prod.price,
+      max_sellable: prod.sellable,
+      quantity: 1
+    });
+  }
+  renderCart();
+}
+
+function changeCartQty(productId, delta) {
+  showPosAlert("");
+  const idx = cart.findIndex(c => c.product_id === productId);
+  if (idx === -1) return;
+
+  const item = cart[idx];
+  const nextQty = item.quantity + delta;
+  if (nextQty <= 0) {
+    cart.splice(idx, 1);
+  } else if (nextQty > item.max_sellable) {
+    showPosAlert("Only " + item.max_sellable + " sellable unit(s) available for " + item.name + ".");
+    return;
+  } else {
+    item.quantity = nextQty;
+  }
+  renderCart();
+}
+
+function removeCartItem(productId) {
+  cart = cart.filter(c => c.product_id !== productId);
+  renderCart();
+}
+
+function clearCart() {
+  cart = [];
+  showPosAlert("");
+  renderCart();
+}
+
+function renderCart() {
+  const tbody = document.getElementById("cartTableBody");
+  const totalEl = document.getElementById("cartTotalDisplay");
+
+  if (cart.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:24px; color:var(--text-muted);">Cart is empty. Click Add on a product.</td></tr>';
+    totalEl.textContent = formatPeso(0);
+    return;
+  }
+
+  let grandTotal = 0;
+  tbody.innerHTML = cart.map(item => {
+    const sub = item.price * item.quantity;
+    grandTotal += sub;
+    return (
+      "<tr>" +
+        '<td><div style="font-weight:700; font-size:13px;">' + item.name + '</div><div style="font-size:11px; color:var(--text-muted);">' + item.sku + " &bull; " + formatPeso(item.price) + "</div></td>" +
+        '<td style="text-align:center; white-space:nowrap;">' +
+          '<button type="button" class="qty-mini-btn" onclick="changeCartQty(' + item.product_id + ', -1)">-</button> ' +
+          '<span style="font-weight:800; margin:0 6px;">' + item.quantity + "</span> " +
+          '<button type="button" class="qty-mini-btn" onclick="changeCartQty(' + item.product_id + ', 1)">+</button>' +
+        "</td>" +
+        '<td style="text-align:right; font-weight:700;">' + formatPeso(sub) + "</td>" +
+        '<td style="text-align:right;"><button type="button" class="qty-mini-btn" onclick="removeCartItem(' + item.product_id + ')">&times;</button></td>' +
+      "</tr>"
+    );
+  }).join("");
+
+  totalEl.textContent = formatPeso(grandTotal);
+}
+
+async function submitCheckout() {
+  showPosAlert("");
+  if (cart.length === 0) {
+    showPosAlert("Add at least one item to the cart before checking out.");
+    return;
+  }
+
+  const btn = document.getElementById("checkoutBtn");
+  btn.disabled = true;
+  btn.textContent = "Processing...";
+
+  try {
+    const resp = await fetch("{% url 'cashier_checkout_web' %}", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRFToken": getCookie("csrftoken")
+      },
+      body: JSON.stringify({
+        items: cart.map(c => ({ product_id: c.product_id, quantity: c.quantity }))
+      })
+    });
+
+    const data = await resp.json();
+    if (!resp.ok) {
+      const errMsg = (data && Array.isArray(data.errors) && data.errors.length)
+        ? data.errors.join(" | ")
+        : (data.detail || "Checkout failed.");
+      showPosAlert(errMsg);
+      btn.disabled = false;
+      btn.textContent = "Complete Sale & Deduct FEFO Stock";
+      return;
+    }
+
+    const receiptPayload = {
+      id: String(data.id || "").padStart(6, "0"),
+      created_at: data.created_at || "",
+      items: data.items || [],
+      total: data.total || 0
+    };
+    try {
+      sessionStorage.setItem(LAST_RECEIPT_KEY, JSON.stringify(receiptPayload));
+    } catch (e) {}
+    renderReceiptCard(receiptPayload);
+
+    cart = [];
+    renderCart();
+    window.location.reload();
+  } catch (err) {
+    showPosAlert("Network error while completing checkout.");
+    btn.disabled = false;
+    btn.textContent = "Complete Sale & Deduct FEFO Stock";
+  }
+}
+
+document.addEventListener("DOMContentLoaded", function() {
+  renderCatalog();
+  renderCart();
+  restoreLastReceipt();
+  try {
+    const savedTab = sessionStorage.getItem(POS_TAB_KEY);
+    if (savedTab && document.getElementById("tab-" + savedTab)) {
+      switchPosTab(savedTab, null);
+    }
+  } catch (e) {}
+});
+</script>
+{% endblock %}

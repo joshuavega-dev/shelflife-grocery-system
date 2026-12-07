@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}ShelfLife — Store Operations{% endblock %}</title>
+  <style>
+    :root {
+      --green-dark: #133C26;
+      --green-main: #1E5638;
+      --green-hover: #17442C;
+      --lime-pill: #D4E882;
+      --bg-canvas: #F4F2EC;
+      --surface: #FFFFFF;
+      --border: #DCD9CE;
+      --text-main: #16241B;
+      --text-muted: #5B685F;
+      --fresh-bg: #EBF5EE; --fresh-fg: #133C26;
+      --near-bg: #FDF6E2;  --near-fg: #8C5300;
+      --exp-bg: #FDECEA;   --exp-fg: #9E1C1C;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg-canvas); color: var(--text-main); font-size: 14px; line-height: 1.45; }
+    .topbar {
+      background: var(--green-dark); color: #fff; padding: 0 28px; height: 58px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand { font-weight: 700; font-size: 17px; display: flex; align-items: center; gap: 11px; }
+    .logo-mark {
+      width: 30px; height: 30px; background: var(--lime-pill); border-radius: 50%;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .brand-role { font-size: 13px; font-weight: 400; color: rgba(244, 242, 236, 0.72); margin-left: 6px; }
+    .nav-links { display: flex; align-items: center; gap: 12px; }
+    .nav-links a {
+      color: #F4F2EC; text-decoration: none; padding: 6px 14px; border-radius: 3px;
+      font-weight: 600; font-size: 13px; background: rgba(255,255,255,0.12);
+    }
+    .nav-links a:hover { background: rgba(255,255,255,0.2); }
+    .container { max-width: 1360px; margin: 22px auto; padding: 0 24px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 3px; padding: 18px; margin-bottom: 18px; }
+    .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .card-title { font-size: 15px; font-weight: 700; color: var(--text-main); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 7px 14px; border-radius: 3px; border: 1px solid var(--border);
+      background: #fff; color: var(--text-main); font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none;
+    }
+    .btn:hover { background: #EFECE3; }
+    .btn-green { background: var(--green-main); border-color: var(--green-main); color: #fff; }
+    .btn-green:hover { background: var(--green-hover); }
+    .btn-danger { background: #B71C1C; border-color: #B71C1C; color: #fff; }
+    .btn-danger:hover { background: #8E1515; }
+    .btn-sm { padding: 4px 10px; font-size: 12px; }
+    .alert { padding: 10px 14px; border-radius: 3px; margin-bottom: 14px; border: 1px solid var(--border); background: #fff; font-weight: 500; }
+    .alert-success { background: var(--fresh-bg); border-color: #B7DEC2; color: var(--fresh-fg); }
+    .alert-error { background: var(--exp-bg); border-color: #F5C2C0; color: var(--exp-fg); }
+    .alert-info, .alert-warning { background: var(--near-bg); border-color: #F3DC9C; color: var(--near-fg); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { text-align: left; padding: 9px 10px; background: #F8F7F2; border-bottom: 1px solid var(--border); color: var(--text-muted); font-weight: 700; font-size: 12px; }
+    td { padding: 8px 10px; border-bottom: 1px solid #ECEAE1; vertical-align: middle; }
+    tr.row-FRESH { background: var(--fresh-bg); }
+    tr.row-NEAR_EXPIRY { background: var(--near-bg); }
+    tr.row-EXPIRED { background: var(--exp-bg); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+    .badge-FRESH, .badge-APPROVED { background: #D3EBD9; color: #133C26; }
+    .badge-NEAR_EXPIRY, .badge-PENDING { background: #FBE9B8; color: #8C5300; }
+    .badge-EXPIRED, .badge-REJECTED { background: #FAD4D2; color: #9E1C1C; }
+    .badge-NO_STOCK { background: #E6E4DC; color: #4A554E; }
+    .thumb { width: 42px; height: 42px; object-fit: cover; border-radius: 3px; border: 1px solid var(--border); background: #fff; }
+    input, select {
+      width: 100%; padding: 7px 10px; border: 1px solid var(--border); border-radius: 3px;
+      font-size: 13px; color: var(--text-main); background: #fff;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--green-main); }
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; }
+    .form-group { margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+  {% if request.user.is_authenticated %}
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-mark" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+          <path d="M17 4C11.5 4 7 8.5 7 14C7 16.2 7.7 18.2 9 19.8C10.6 18.5 13.5 15.6 15.5 12C13.2 13.8 10.8 15.4 9.5 16.2C9.2 12.2 12.2 8.2 17 7C16.8 11.8 14.5 15.8 10.8 17.5C12.3 18.4 14 19 16 19C19.3 19 21 15.5 21 11C21 7.5 19.5 4 17 4Z" fill="#133C26"/>
+        </svg>
+      </div>
+      <span>ShelfLife</span>
+      <span class="brand-role">
+        {{ request.user.username }} &middot; {% if request.user.role == 'cashier' %}Cashier POS{% else %}Stocking Specialist{% endif %}
+      </span>
+    </div>
+    <nav class="nav-links">
+      <a href="{% url 'portal_logout' %}">Log out</a>
+    </nav>
+  </header>
+  {% endif %}
+
+  <main class="container">
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

@@ -1,0 +1,123 @@
+EXPIRIVENT ACTIVE DATASET
+========================
+
+Purpose
+-------
+This plain-text dataset contains fictional Philippine grocery records.
+It can be loaded into Expirivent by running:
+
+    python manage.py import_expirivent_dataset
+
+The command is repeatable. Existing products and batches are preserved and
+are not duplicated. It creates no user accounts or passwords.
+
+Use YYYY-MM-DD dates and PHP prices with two decimal places.
+Do not add account usernames or passwords to this file.
+
+
+PRODUCTS
+========
+Fields: product_code | name | category | description | purchase_price | selling_price | minimum_stock
+
+PH-RICE-001 | Sinandomeng Rice 5kg | Grains | Common Filipino rice variety sold in grocery stores. | 245.00 | 295.00 | 20
+PH-RICE-002 | Dinorado Rice 5kg | Grains | Popular aromatic rice variety for everyday Filipino meals. | 275.00 | 330.00 | 15
+PH-NOODLE-001 | Pancit Canton Original | Instant Noodles | Popular Filipino instant stir-fried noodles. | 12.00 | 16.00 | 30
+PH-NOODLE-002 | Instant Mami Beef | Instant Noodles | Quick-cooking beef-flavored noodle soup. | 11.00 | 15.00 | 30
+PH-CANNED-001 | Corned Beef 150g | Canned Goods | Ready-to-eat canned corned beef commonly served with rice. | 38.00 | 49.00 | 15
+PH-CANNED-002 | Sardines in Tomato Sauce 155g | Canned Goods | Filipino pantry staple consisting of sardines in tomato sauce. | 18.00 | 25.00 | 20
+PH-CANNED-003 | Meat Loaf 170g | Canned Goods | Canned meat loaf commonly used for breakfast meals. | 27.00 | 36.00 | 12
+PH-CANNED-004 | Century Tuna Flakes 180g | Canned Goods | Canned tuna flakes for sandwiches and Filipino meals. | 35.00 | 46.00 | 12
+PH-COND-001 | Silver Swan Soy Sauce 1L | Condiments | Filipino soy sauce used for cooking and dipping. | 48.00 | 62.00 | 10
+PH-COND-002 | Datu Puti Vinegar 1L | Condiments | Filipino cane vinegar commonly used for adobo and dipping sauces. | 35.00 | 48.00 | 10
+PH-COND-003 | Banana Ketchup 320g | Condiments | Sweet Filipino-style banana ketchup. | 32.00 | 43.00 | 10
+PH-COND-004 | Shrimp Paste Bagoong 250g | Condiments | Filipino fermented shrimp paste used with vegetables and local dishes. | 42.00 | 58.00 | 8
+PH-SNACK-001 | Piattos Cheese 85g | Snacks | Popular Filipino potato crisp snack with cheese flavor. | 27.00 | 35.00 | 15
+PH-SNACK-002 | Nova Multigrain Chips 78g | Snacks | Multigrain snack commonly sold in Philippine groceries. | 25.00 | 33.00 | 15
+PH-SNACK-003 | Boy Bawang Garlic 100g | Snacks | Filipino cornick snack with garlic flavor. | 22.00 | 30.00 | 15
+PH-SNACK-004 | Nagaraya Adobo 80g | Snacks | Coated peanut snack with Filipino adobo flavor. | 20.00 | 28.00 | 12
+PH-BEVERAGE-001 | Milo Powder 300g | Beverages | Chocolate malt drink powder commonly consumed in Filipino households. | 105.00 | 135.00 | 10
+PH-BEVERAGE-002 | Tang Orange Powder 25g | Beverages | Orange-flavored powdered juice drink mix. | 8.00 | 12.00 | 30
+PH-BEVERAGE-003 | Kopiko Brown Coffee 10s | Beverages | Instant brown coffee mix in individual sachets. | 75.00 | 95.00 | 10
+PH-BEVERAGE-004 | C2 Green Tea Apple 500ml | Beverages | Ready-to-drink bottled green tea beverage. | 22.00 | 30.00 | 15
+PH-DAIRY-001 | Alaska Evaporated Milk 370ml | Dairy | Evaporated milk used in Filipino desserts and beverages. | 32.00 | 42.00 | 12
+PH-DAIRY-002 | Alaska Condensed Milk 390g | Dairy | Sweetened condensed milk used in Filipino desserts. | 38.00 | 49.00 | 12
+PH-DAIRY-003 | Eden Cheese 165g | Dairy | Processed cheese commonly used for sandwiches and Filipino dishes. | 65.00 | 82.00 | 8
+PH-BAKERY-001 | Monay Bread 6pcs | Bakery | Traditional Filipino bread sold in neighborhood bakeries. | 35.00 | 48.00 | 8
+PH-BAKERY-002 | Pandesal 10pcs | Bakery | Popular Filipino bread rolls for breakfast. | 28.00 | 38.00 | 10
+PH-FROZEN-001 | Magnolia Chicken Nuggets 400g | Frozen Goods | Frozen chicken nuggets for convenient home meals. | 145.00 | 185.00 | 6
+PH-FROZEN-002 | Pork Longganisa 500g | Frozen Goods | Filipino-style sweet pork sausage commonly eaten for breakfast. | 115.00 | 150.00 | 6
+PH-FROZEN-003 | Tocino 500g | Frozen Goods | Sweet cured Filipino pork commonly served with garlic rice. | 110.00 | 145.00 | 6
+PH-LOCAL-001 | Dried Mangoes 100g | Local Products | Philippine dried mango snack made from locally popular mango varieties. | 65.00 | 89.00 | 10
+PH-LOCAL-002 | Polvoron 10pcs | Local Products | Traditional Filipino powdered milk candy. | 45.00 | 60.00 | 10
+PH-LOCAL-003 | Pastillas de Leche 150g | Local Products | Filipino milk-based confectionery. | 38.00 | 52.00 | 10
+PH-LOCAL-004 | Banana Chips 100g | Local Products | Crispy banana snack commonly sold in Philippine groceries. | 30.00 | 42.00 | 10
+PH-HOUSE-001 | Surf Powder Detergent 400g | Household | Powder laundry detergent commonly sold in local groceries. | 32.00 | 42.00 | 12
+PH-HOUSE-002 | Joy Dishwashing Liquid 220ml | Household | Dishwashing liquid for everyday kitchen cleaning. | 35.00 | 45.00 | 10
+PH-HOUSE-003 | Safeguard Soap 90g | Personal Care | Personal cleansing soap commonly found in Philippine supermarkets. | 28.00 | 36.00 | 12
+PH-HOUSE-004 | Zonrox Bleach 250ml | Household | Household bleach for laundry and cleaning purposes. | 22.00 | 30.00 | 10
+
+
+BATCHES
+=======
+Fields: product_code | batch_number | quantity_received | date_received | expiration_date
+
+PH-RICE-001 | PH-RICE-001-B01 | 40 | 2026-11-25 | 2026-12-06
+PH-RICE-002 | PH-RICE-002-B01 | 30 | 2026-11-25 | 2026-12-11
+PH-NOODLE-001 | PH-NOODLE-001-B01 | 60 | 2026-11-26 | 2026-12-05
+PH-NOODLE-002 | PH-NOODLE-002-B01 | 60 | 2026-11-26 | 2026-12-14
+PH-CANNED-001 | PH-CANNED-001-B01 | 30 | 2026-11-25 | 2026-12-08
+PH-CANNED-002 | PH-CANNED-002-B01 | 40 | 2026-11-26 | 2026-12-12
+PH-CANNED-003 | PH-CANNED-003-B01 | 24 | 2026-11-27 | 2026-11-28
+PH-CANNED-004 | PH-CANNED-004-B01 | 24 | 2026-11-27 | 2027-01-15
+PH-COND-001 | PH-COND-001-B01 | 20 | 2026-11-25 | 2026-12-09
+PH-COND-002 | PH-COND-002-B01 | 20 | 2026-11-26 | 2026-12-16
+PH-COND-003 | PH-COND-003-B01 | 20 | 2026-11-27 | 2026-12-04
+PH-COND-004 | PH-COND-004-B01 | 15 | 2026-11-24 | 2026-11-26
+PH-SNACK-001 | PH-SNACK-001-B01 | 30 | 2026-11-25 | 2026-12-07
+PH-SNACK-002 | PH-SNACK-002-B01 | 30 | 2026-11-25 | 2026-12-13
+PH-SNACK-003 | PH-SNACK-003-B01 | 30 | 2026-11-26 | 2026-12-10
+PH-SNACK-004 | PH-SNACK-004-B01 | 24 | 2026-11-27 | 2026-12-16
+PH-BEVERAGE-001 | PH-BEVERAGE-001-B01 | 20 | 2026-11-25 | 2026-12-05
+PH-BEVERAGE-002 | PH-BEVERAGE-002-B01 | 60 | 2026-11-26 | 2026-12-11
+PH-BEVERAGE-003 | PH-BEVERAGE-003-B01 | 20 | 2026-11-27 | 2026-11-27
+PH-BEVERAGE-004 | PH-BEVERAGE-004-B01 | 30 | 2026-11-27 | 2026-12-14
+PH-DAIRY-001 | PH-DAIRY-001-B01 | 24 | 2026-11-25 | 2026-12-06
+PH-DAIRY-002 | PH-DAIRY-002-B01 | 24 | 2026-11-26 | 2026-12-12
+PH-DAIRY-003 | PH-DAIRY-003-B01 | 12 | 2026-11-24 | 2026-11-25
+PH-BAKERY-001 | PH-BAKERY-001-B01 | 12 | 2026-11-25 | 2026-12-04
+PH-BAKERY-002 | PH-BAKERY-002-B01 | 20 | 2026-11-25 | 2026-12-08
+PH-FROZEN-001 | PH-FROZEN-001-B01 | 12 | 2026-11-25 | 2027-05-29
+PH-FROZEN-002 | PH-FROZEN-002-B01 | 12 | 2026-11-25 | 2027-03-29
+PH-FROZEN-003 | PH-FROZEN-003-B01 | 12 | 2026-11-25 | 2027-03-29
+PH-LOCAL-001 | PH-LOCAL-001-B01 | 20 | 2026-11-25 | 2027-05-29
+PH-LOCAL-002 | PH-LOCAL-002-B01 | 20 | 2026-11-26 | 2026-12-09
+PH-LOCAL-003 | PH-LOCAL-003-B01 | 20 | 2026-11-27 | 2026-12-13
+PH-LOCAL-004 | PH-LOCAL-004-B01 | 20 | 2026-11-27 | 2027-01-16
+PH-HOUSE-001 | PH-HOUSE-001-B01 | 24 | 2026-11-25 | 2028-11-29
+PH-HOUSE-002 | PH-HOUSE-002-B01 | 20 | 2026-11-26 | 2028-11-29
+PH-HOUSE-003 | PH-HOUSE-003-B01 | 24 | 2026-11-27 | 2028-11-29
+PH-HOUSE-004 | PH-HOUSE-004-B01 | 20 | 2026-11-27 | 2028-11-29
+
+
+HISTORY
+=======
+Fields: record_type | product_code | batch_number | quantity | notes
+
+DISPOSAL | PH-CANNED-003 | PH-CANNED-003-B01 | 6 | End-of-day expired stock removed
+DISPOSAL | PH-COND-004 | PH-COND-004-B01 | 4 | Expired inventory isolated and disposed
+DISPOSAL | PH-BEVERAGE-003 | PH-BEVERAGE-003-B01 | 5 | Expired beverages removed from display
+DISPOSAL | PH-DAIRY-003 | PH-DAIRY-003-B01 | 3 | Dairy batch expired before sale
+SALE | PH-BAKERY-002 | PH-BAKERY-002-B01 | 6 | FEFO demonstration sale
+SALE | PH-NOODLE-001 | PH-NOODLE-001-B01 | 8 | Counter sale
+SALE | PH-CANNED-001 | PH-CANNED-001-B01 | 5 | Counter sale
+RESTOCK | PH-RICE-001 | - | 20 | Low stock replenishment request
+RESTOCK | PH-DAIRY-001 | - | 12 | Short-dated batch needs replenishment
+
+
+BLANK ROW FORMATS
+=================
+Products:
+product_code | name | category | description | purchase_price | selling_price | minimum_stock
+
+Batches:
+product_code | batch_number | quantity_received | date_received | expiration_date

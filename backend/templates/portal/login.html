@@ -1,0 +1,595 @@
+{% extends "portal/base.html" %}
+{% block title %}ShelfLife — Home & Sign In{% endblock %}
+{% block content %}
+<style>
+  body {
+    background: #F5F6F4 !important;
+    overflow-x: hidden;
+  }
+
+  .container {
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+  }
+
+  .portal-switcher-root {
+    width: 100%;
+    min-height: calc(100vh - 20px);
+  }
+
+  .portal-switcher-root input[type="radio"].view-radio {
+    display: none;
+  }
+
+  /* Top Bar */
+  .bm-topnav {
+    width: 100%;
+    background: #1B5E20;
+    color: #FFFFFF;
+    padding: 0 28px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 3px solid #E5A910;
+  }
+
+  .bm-nav-brand {
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: -0.3px;
+  }
+
+  .bm-nav-brand em {
+    font-style: italic;
+    color: #A5D6A7;
+  }
+
+  .bm-nav-tabs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .bm-lang-select {
+    background: rgba(255, 255, 255, 0.14);
+    color: #FFFFFF;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    outline: none;
+  }
+
+  .bm-lang-select option {
+    background: #1B5E20;
+    color: #FFFFFF;
+  }
+
+  .bm-tab-label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.12);
+    color: #FFFFFF;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 6px;
+    padding: 6px 15px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    user-select: none;
+    margin: 0 !important;
+  }
+
+  .bm-tab-label:hover {
+    background: rgba(255, 255, 255, 0.22);
+  }
+
+  #view_home:checked ~ .bm-topnav label[for="view_home"],
+  #view_login:checked ~ .bm-topnav label[for="view_login"] {
+    background: #E5A910;
+    border-color: #E5A910;
+    color: #172018;
+  }
+
+  /* Toggle Sections */
+  .home-ui-wrap {
+    display: none;
+    max-width: 1040px;
+    width: 100%;
+    margin: 0 auto !important;
+    padding: 28px 20px 48px;
+  }
+
+  .signin-stage {
+    display: none;
+    width: 100%;
+    background: #FFFFFF;
+    padding: 36px 20px 54px;
+    border-bottom: 1px solid #E2E6E3;
+  }
+
+  #view_home:checked ~ .home-ui-wrap {
+    display: block;
+  }
+
+  #view_login:checked ~ .signin-stage {
+    display: block;
+  }
+
+  /* Home Overview Header */
+  .store-intro {
+    background: #FFFFFF;
+    border: 1px solid #D8DFDA;
+    border-radius: 8px;
+    padding: 26px 28px;
+    margin-bottom: 24px;
+  }
+
+  .store-intro h1 {
+    font-size: 28px;
+    font-weight: 800;
+    color: #1B241D;
+    margin-bottom: 6px;
+  }
+
+  .store-intro p {
+    font-size: 14px;
+    color: #556258;
+    margin-bottom: 18px;
+    max-width: 680px;
+    line-height: 1.55;
+  }
+
+  .btn-go-login {
+    display: inline-block;
+    background: #E5A910;
+    color: #172018;
+    border: 1px solid #C68E04;
+    border-radius: 6px;
+    padding: 9px 18px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    margin: 0 !important;
+  }
+
+  .btn-go-login:hover {
+    background: #D29A08;
+  }
+
+  .dept-title {
+    font-size: 17px;
+    font-weight: 800;
+    color: #1B241D;
+    margin-bottom: 12px;
+  }
+
+  .dept-list-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-bottom: 26px;
+  }
+
+  .dept-item {
+    background: #FFFFFF;
+    border: 1px solid #D8DFDA;
+    border-radius: 8px;
+    padding: 15px 16px;
+  }
+
+  .dept-item strong {
+    display: block;
+    font-size: 14px;
+    color: #1B5E20;
+    margin-bottom: 4px;
+  }
+
+  .dept-item span {
+    font-size: 12.5px;
+    color: #5A675E;
+    line-height: 1.45;
+  }
+
+  .staff-note-box {
+    background: #FFFFFF;
+    border: 1px solid #D8DFDA;
+    border-radius: 8px;
+    padding: 18px 22px;
+    font-size: 13px;
+    color: #3E4A42;
+    line-height: 1.6;
+  }
+
+  /* Centered Sign In Form */
+  .signin-wrap {
+    max-width: 430px;
+    width: 100%;
+    margin: 0 auto !important;
+    text-align: center;
+  }
+
+  .bm-wordmark {
+    font-size: 25px;
+    font-weight: 900;
+    letter-spacing: -0.5px;
+    color: #1B5E20;
+  }
+
+  .bm-wordmark em {
+    font-style: italic;
+    color: #2E7D32;
+  }
+
+  .signin-title {
+    font-size: 28px;
+    font-weight: 800;
+    color: #1B241D;
+    margin: 10px auto 4px;
+  }
+
+  .signin-subtitle {
+    font-size: 13px;
+    color: #5E6B62;
+    margin: 0 auto 20px;
+  }
+
+  .signin-card {
+    background: #F5F7F6;
+    border: 1px solid #CFD8D2;
+    border-radius: 8px;
+    padding: 22px 24px;
+    text-align: left;
+    margin: 0 auto;
+  }
+
+  .signin-card .form-group {
+    margin-bottom: 15px;
+  }
+
+  .signin-card label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #1E2821;
+    margin-bottom: 5px;
+  }
+
+  .signin-card input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #BCC7BF;
+    border-radius: 5px;
+    background: #FFFFFF;
+    font-size: 13.5px;
+    color: #1B241D;
+  }
+
+  .signin-card input:focus {
+    outline: none;
+    border-color: #1B5E20;
+  }
+
+  .signin-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 18px;
+  }
+
+  .signin-hint {
+    font-size: 12px;
+    color: #5E6B62;
+    max-width: 200px;
+  }
+
+  .btn-gold-submit {
+    background: #E5A910;
+    color: #172018;
+    border: 1px solid #C68E04;
+    border-radius: 6px;
+    padding: 9px 22px;
+    font-size: 13.5px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .btn-gold-submit:hover {
+    background: #D29A08;
+  }
+
+  .account-foot-note {
+    font-size: 12px;
+    color: #637067;
+    margin: 16px auto 0;
+  }
+
+  .bm-footer {
+    max-width: 1040px;
+    width: 100%;
+    margin: 26px auto 36px !important;
+    padding: 0 20px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 16px;
+    font-size: 12px;
+    color: #5A675E;
+  }
+
+  @media (max-width: 780px) {
+    .dept-list-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<div class="portal-switcher-root">
+  <input type="radio" name="portal_view" id="view_home" class="view-radio">
+  <input type="radio" name="portal_view" id="view_login" class="view-radio" checked>
+
+  <header class="bm-topnav">
+    <div class="bm-nav-brand">
+      <span>Shelf<em>Life</em></span>
+    </div>
+    <div class="bm-nav-tabs">
+      <select id="langSwitcher" class="bm-lang-select" aria-label="Language" onchange="setPortalLang(this.value)">
+        <option value="tl">Tagalog</option>
+        <option value="en">English</option>
+        <option value="es">Español</option>
+      </select>
+      <label for="view_home" class="bm-tab-label" id="navHomeBtn">Home</label>
+      <label for="view_login" class="bm-tab-label" id="navSignInBtn">Sign In</label>
+    </div>
+  </header>
+
+  <!-- HOME OVERVIEW -->
+  <section class="home-ui-wrap">
+    <div class="store-intro">
+      <h1 id="homeTitle">Home Overview</h1>
+      <p id="homeDesc">
+        ShelfLife manages store checkout and batch stock using First-Expired, First-Out (FEFO) rules so expired items are blocked from sale and earliest-expiring batches are prioritized.
+      </p>
+      <label for="view_login" class="btn-go-login" id="homeGoLoginBtn">Go to Staff Sign In</label>
+    </div>
+
+    <div class="dept-title" id="deptHeading">Store Sections</div>
+    <div class="dept-list-grid">
+      <div class="dept-item">
+        <strong id="secMeatTitle">Meat</strong>
+        <span id="secMeatDesc">Chicken leg, beef brisket, pork belly (liempo), and chicken breast.</span>
+      </div>
+      <div class="dept-item">
+        <strong id="secCansTitle">Cans</strong>
+        <span id="secCansDesc">Corned beef, sardines, meat loaf, and canned tuna flakes.</span>
+      </div>
+      <div class="dept-item">
+        <strong id="secJuicesTitle">Juices</strong>
+        <span id="secJuicesDesc">Pineapple juice, green tea, coffee packs, and chocolate drinks.</span>
+      </div>
+      <div class="dept-item">
+        <strong id="secRiceTitle">Rice</strong>
+        <span id="secRiceDesc">Dinorado, jasmine, and everyday rice varieties.</span>
+      </div>
+      <div class="dept-item">
+        <strong id="secDairyTitle">Dairy</strong>
+        <span id="secDairyDesc">Evaporated milk, condensed milk, and cheese.</span>
+      </div>
+      <div class="dept-item">
+        <strong id="secSnacksTitle">Snacks &amp; Condiments</strong>
+        <span id="secSnacksDesc">Snack packs, vinegar, soy sauce, and banana ketchup.</span>
+      </div>
+    </div>
+
+    <div class="staff-note-box" id="staffNoteBox">
+      <strong>Workstation Access:</strong> Superusers provision <strong>Cashier</strong> and <strong>Stocking</strong> accounts from the Admin Desktop app. Signing in routes staff directly to their assigned workstation for FEFO checkout or batch and expiry management.
+    </div>
+  </section>
+
+  <!-- SIGN IN UI -->
+  <section class="signin-stage">
+    <div class="signin-wrap">
+      <div class="bm-wordmark">Shelf<em>Life</em></div>
+      <h1 class="signin-title" id="signinTitle">Sign In</h1>
+      <p class="signin-subtitle" id="signinSubtitle">Ilagay ang staff account mo para makapasok.</p>
+
+      <div class="signin-card">
+        <form method="post">
+          {% csrf_token %}
+          <div class="form-group">
+            <label for="username" id="lblUsername">Username</label>
+            <input type="text" id="username" name="username" placeholder="Enter username" required autofocus>
+          </div>
+
+          <div class="form-group">
+            <label for="password" id="lblPassword">Password</label>
+            <input type="password" id="password" name="password" placeholder="Enter password" required>
+          </div>
+
+          <div class="signin-row">
+            <span class="signin-hint" id="signinHint">Awtomatikong pupunta sa role mo pagka-login.</span>
+            <button type="submit" class="btn-gold-submit" id="signinSubmitBtn">Sign In</button>
+          </div>
+        </form>
+      </div>
+
+      <p class="account-foot-note" id="accountFootNote">
+        Walang pang account? Magpagawa muna sa Admin.
+      </p>
+    </div>
+  </section>
+
+  <footer class="bm-footer">
+    <div><strong>ShelfLife</strong> &bull; <span id="footerTagline">Grocery Inventory &amp; Expiration Monitoring System</span></div>
+    <div>
+      <label for="view_home" id="footHomeLink" style="color:#1B5E20; font-weight:700; cursor:pointer; margin-right:14px;">Home</label>
+      <label for="view_login" id="footSignInLink" style="color:#1B5E20; font-weight:700; cursor:pointer;">Sign In</label>
+    </div>
+  </footer>
+</div>
+
+<script>
+const PORTAL_LANG_KEY = "shelflife_portal_lang_v1";
+
+const PORTAL_I18N = {
+  tl: {
+    navHome: "Home",
+    navSignIn: "Sign In",
+    homeTitle: "Pangkalahatang Ideya ng Tindahan",
+    homeDesc: "Pinamamahalaan ng ShelfLife ang POS checkout at batch stock gamit ang First-Expired, First-Out (FEFO) upang harangin ang expired na produkto at unahin ang pinakamaagang mag-e-expire.",
+    homeGoLogin: "Pumunta sa Staff Sign In",
+    deptHeading: "Mga Seksyon ng Tindahan",
+    secMeatTitle: "Karne (Meat)",
+    secMeatDesc: "Chicken leg, beef brisket, liempo, at chicken breast.",
+    secCansTitle: "De-Lata (Cans)",
+    secCansDesc: "Corned beef, sardinas, meat loaf, at canned tuna flakes.",
+    secJuicesTitle: "Inumin (Juices)",
+    secJuicesDesc: "Pineapple juice, green tea, coffee packs, at chocolate drinks.",
+    secRiceTitle: "Bigas (Rice)",
+    secRiceDesc: "Dinorado, jasmine, at pang-araw-araw na bigas.",
+    secDairyTitle: "Dairy",
+    secDairyDesc: "Evaporated milk, condensed milk, at keso.",
+    secSnacksTitle: "Snacks at Condiments",
+    secSnacksDesc: "Snack packs, suka, toyo, at banana ketchup.",
+    staffNoteHtml: "<strong>Access sa Workstation:</strong> Gumagawa ang Superuser ng <strong>Cashier</strong> at <strong>Stocking</strong> accounts mula sa Admin Desktop app. Awtomatikong mapupunta ang staff sa nakatalagang workstation pagka-login.",
+    signinTitle: "Sign In",
+    signinSubtitle: "Ilagay ang staff account mo para makapasok.",
+    lblUsername: "Username",
+    phUsername: "Ilagay ang username",
+    lblPassword: "Password",
+    phPassword: "Ilagay ang password",
+    signinHint: "Awtomatikong pupunta sa role mo pagka-login.",
+    signinSubmit: "Sign In",
+    accountFootNote: "Walang pang account? Magpagawa muna sa Admin.",
+    footerTagline: "Grocery Inventory & Expiration Monitoring System"
+  },
+  en: {
+    navHome: "Home",
+    navSignIn: "Sign In",
+    homeTitle: "Home Overview",
+    homeDesc: "ShelfLife manages store checkout and batch stock using First-Expired, First-Out (FEFO) rules so expired items are blocked from sale and earliest-expiring batches are prioritized.",
+    homeGoLogin: "Go to Staff Sign In",
+    deptHeading: "Store Sections",
+    secMeatTitle: "Meat",
+    secMeatDesc: "Chicken leg, beef brisket, pork belly (liempo), and chicken breast.",
+    secCansTitle: "Cans",
+    secCansDesc: "Corned beef, sardines, meat loaf, and canned tuna flakes.",
+    secJuicesTitle: "Juices",
+    secJuicesDesc: "Pineapple juice, green tea, coffee packs, and chocolate drinks.",
+    secRiceTitle: "Rice",
+    secRiceDesc: "Dinorado, jasmine, and everyday rice varieties.",
+    secDairyTitle: "Dairy",
+    secDairyDesc: "Evaporated milk, condensed milk, and cheese.",
+    secSnacksTitle: "Snacks & Condiments",
+    secSnacksDesc: "Snack packs, vinegar, soy sauce, and banana ketchup.",
+    staffNoteHtml: "<strong>Workstation Access:</strong> Superusers provision <strong>Cashier</strong> and <strong>Stocking</strong> accounts from the Admin Desktop app. Signing in routes staff directly to their assigned workstation for FEFO checkout or batch and expiry management.",
+    signinTitle: "Sign In",
+    signinSubtitle: "Enter your staff account to access your workstation.",
+    lblUsername: "Username",
+    phUsername: "Enter username",
+    lblPassword: "Password",
+    phPassword: "Enter password",
+    signinHint: "You will be routed to your role automatically after login.",
+    signinSubmit: "Sign In",
+    accountFootNote: "Don't have an account yet? Ask Admin to create one.",
+    footerTagline: "Grocery Inventory & Expiration Monitoring System"
+  },
+  es: {
+    navHome: "Inicio",
+    navSignIn: "Iniciar Sesión",
+    homeTitle: "Resumen de la Tienda",
+    homeDesc: "ShelfLife gestiona el cobro y el inventario por lotes con reglas Primero en Caducar, Primero en Salir (FEFO) para bloquear productos vencidos y priorizar los próximos a vencer.",
+    homeGoLogin: "Ir al Acceso de Personal",
+    deptHeading: "Secciones de la Tienda",
+    secMeatTitle: "Carnes",
+    secMeatDesc: "Muslo de pollo, pecho de res, panceta de cerdo (liempo) y pechuga de pollo.",
+    secCansTitle: "Enlatados",
+    secCansDesc: "Carne en conserva, sardinas, pastel de carne y atún enlatado.",
+    secJuicesTitle: "Jugos y Bebidas",
+    secJuicesDesc: "Jugo de piña, té verde, sobres de café y bebidas de chocolate.",
+    secRiceTitle: "Arroz",
+    secRiceDesc: "Arroz dinorado, jazmín y variedades de uso diario.",
+    secDairyTitle: "Lácteos",
+    secDairyDesc: "Leche evaporada, leche condensada y queso.",
+    secSnacksTitle: "Snacks y Condimentos",
+    secSnacksDesc: "Paquetes de snacks, vinagre, salsa de soya y kétchup de plátano.",
+    staffNoteHtml: "<strong>Acceso a Estaciones:</strong> Los superusuarios crean cuentas de <strong>Cajero</strong> y <strong>Almacén</strong> desde la aplicación de escritorio. Al iniciar sesión, el personal va directo a su estación asignada.",
+    signinTitle: "Iniciar Sesión",
+    signinSubtitle: "Ingresa tu cuenta de personal para acceder.",
+    lblUsername: "Usuario",
+    phUsername: "Ingresa tu usuario",
+    lblPassword: "Contraseña",
+    phPassword: "Ingresa tu contraseña",
+    signinHint: "Serás dirigido a tu rol automáticamente al iniciar sesión.",
+    signinSubmit: "Iniciar Sesión",
+    accountFootNote: "¿Aún no tienes cuenta? Pide al Administrador que cree una.",
+    footerTagline: "Sistema de Inventario y Monitoreo de Caducidad"
+  }
+};
+
+function applyPortalLang(lang) {
+  const t = PORTAL_I18N[lang] || PORTAL_I18N.tl;
+  document.documentElement.setAttribute("lang", lang);
+
+  const sel = document.getElementById("langSwitcher");
+  if (sel) sel.value = lang;
+
+  document.getElementById("navHomeBtn").textContent = t.navHome;
+  document.getElementById("navSignInBtn").textContent = t.navSignIn;
+  document.getElementById("footHomeLink").textContent = t.navHome;
+  document.getElementById("footSignInLink").textContent = t.navSignIn;
+
+  document.getElementById("homeTitle").textContent = t.homeTitle;
+  document.getElementById("homeDesc").textContent = t.homeDesc;
+  document.getElementById("homeGoLoginBtn").textContent = t.homeGoLogin;
+  document.getElementById("deptHeading").textContent = t.deptHeading;
+
+  document.getElementById("secMeatTitle").textContent = t.secMeatTitle;
+  document.getElementById("secMeatDesc").textContent = t.secMeatDesc;
+  document.getElementById("secCansTitle").textContent = t.secCansTitle;
+  document.getElementById("secCansDesc").textContent = t.secCansDesc;
+  document.getElementById("secJuicesTitle").textContent = t.secJuicesTitle;
+  document.getElementById("secJuicesDesc").textContent = t.secJuicesDesc;
+  document.getElementById("secRiceTitle").textContent = t.secRiceTitle;
+  document.getElementById("secRiceDesc").textContent = t.secRiceDesc;
+  document.getElementById("secDairyTitle").textContent = t.secDairyTitle;
+  document.getElementById("secDairyDesc").textContent = t.secDairyDesc;
+  document.getElementById("secSnacksTitle").textContent = t.secSnacksTitle;
+  document.getElementById("secSnacksDesc").textContent = t.secSnacksDesc;
+  document.getElementById("staffNoteBox").innerHTML = t.staffNoteHtml;
+
+  document.getElementById("signinTitle").textContent = t.signinTitle;
+  document.getElementById("signinSubtitle").textContent = t.signinSubtitle;
+  document.getElementById("lblUsername").textContent = t.lblUsername;
+  document.getElementById("username").placeholder = t.phUsername;
+  document.getElementById("lblPassword").textContent = t.lblPassword;
+  document.getElementById("password").placeholder = t.phPassword;
+  document.getElementById("signinHint").textContent = t.signinHint;
+  document.getElementById("signinSubmitBtn").textContent = t.signinSubmit;
+  document.getElementById("accountFootNote").textContent = t.accountFootNote;
+  document.getElementById("footerTagline").textContent = t.footerTagline;
+}
+
+function setPortalLang(lang) {
+  try {
+    localStorage.setItem(PORTAL_LANG_KEY, lang);
+  } catch (e) {}
+  applyPortalLang(lang);
+}
+
+document.addEventListener("DOMContentLoaded", function() {
+  let saved = "tl";
+  try {
+    saved = localStorage.getItem(PORTAL_LANG_KEY) || "tl";
+  } catch (e) {}
+  applyPortalLang(saved);
+});
+</script>
+{% endblock %}

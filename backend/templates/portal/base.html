@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}ShelfLife — Freshness & Expiry POS{% endblock %}</title>
+  <style>
+    :root {
+      --green-dark: #1B5E20;
+      --green-main: #2E7D32;
+      --green-hover: #256428;
+      --green-tint: #E8F5E9;
+      --bg-canvas: #F4F6F5;
+      --surface: #FFFFFF;
+      --border: #D5DDD7;
+      --text-main: #18221B;
+      --text-muted: #5A695E;
+      --fresh-bg: #E8F5E9; --fresh-fg: #1B5E20;
+      --near-bg: #FFF8E1;  --near-fg: #9A5B00;
+      --exp-bg: #FFEBEE;   --exp-fg: #B71C1C;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg-canvas); color: var(--text-main); font-size: 14px; line-height: 1.45; }
+    .topbar {
+      background: var(--green-dark); color: #fff; padding: 0 24px; height: 60px;
+      display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #144718;
+    }
+    .brand { font-weight: 800; font-size: 18px; letter-spacing: 0.3px; display: flex; align-items: center; gap: 11px; }
+    .logo-mark {
+      width: 34px; height: 34px; background: #FFFFFF; border-radius: 6px;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .brand-sub { font-size: 11px; font-weight: 500; color: #A5D6A7; display: block; line-height: 1; margin-top: 2px; }
+    .brand-badge {
+      background: rgba(255,255,255,0.16); padding: 3px 9px; border-radius: 3px;
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .nav-links { display: flex; align-items: center; gap: 12px; }
+    .nav-links a { color: #E8F5E9; text-decoration: none; padding: 6px 12px; border-radius: 4px; font-weight: 600; font-size: 13px; }
+    .nav-links a:hover { background: rgba(255,255,255,0.16); color: #fff; }
+    .container { max-width: 1360px; margin: 20px auto; padding: 0 20px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 18px; margin-bottom: 18px; }
+    .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .card-title { font-size: 15px; font-weight: 700; color: var(--text-main); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 7px 14px; border-radius: 4px; border: 1px solid var(--border);
+      background: #fff; color: var(--text-main); font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none;
+    }
+    .btn:hover { background: #F0F3F1; }
+    .btn-green { background: var(--green-main); border-color: var(--green-main); color: #fff; }
+    .btn-green:hover { background: var(--green-hover); }
+    .btn-danger { background: #C62828; border-color: #C62828; color: #fff; }
+    .btn-danger:hover { background: #A31D1D; }
+    .btn-sm { padding: 4px 10px; font-size: 12px; }
+    .alert { padding: 10px 14px; border-radius: 4px; margin-bottom: 14px; border: 1px solid var(--border); background: #fff; font-weight: 500; }
+    .alert-success { background: var(--fresh-bg); border-color: #A5D6A7; color: var(--fresh-fg); }
+    .alert-error { background: var(--exp-bg); border-color: #EF9A9A; color: var(--exp-fg); }
+    .alert-info, .alert-warning { background: var(--near-bg); border-color: #FFE082; color: var(--near-fg); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { text-align: left; padding: 9px 10px; background: #F7F9F8; border-bottom: 2px solid var(--border); color: var(--text-muted); font-weight: 700; font-size: 12px; text-transform: uppercase; }
+    td { padding: 8px 10px; border-bottom: 1px solid #EAEFEA; vertical-align: middle; }
+    tr.row-FRESH { background: var(--fresh-bg); }
+    tr.row-NEAR_EXPIRY { background: var(--near-bg); }
+    tr.row-EXPIRED { background: var(--exp-bg); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+    .badge-FRESH, .badge-APPROVED { background: #C8E6C9; color: #1B5E20; }
+    .badge-NEAR_EXPIRY, .badge-PENDING { background: #FFECB3; color: #8D5000; }
+    .badge-EXPIRED, .badge-REJECTED { background: #FFCDD2; color: #B71C1C; }
+    .badge-NO_STOCK { background: #E0E4E1; color: #4A554E; }
+    .thumb { width: 42px; height: 42px; object-fit: cover; border-radius: 3px; border: 1px solid var(--border); background: #fff; }
+    input, select {
+      width: 100%; padding: 7px 10px; border: 1px solid var(--border); border-radius: 4px;
+      font-size: 13px; color: var(--text-main); background: #fff;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--green-main); }
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; }
+    .form-group { margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+  {% if request.user.is_authenticated %}
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path d="M5 9H19L17.6 19.2C17.4 20.2 16.5 21 15.5 21H8.5C7.5 21 6.6 20.2 6.4 19.2L5 9Z" fill="#1B5E20"/>
+          <path d="M8.5 9V6.5C8.5 4.6 10.1 3 12 3C13.9 3 15.5 4.6 15.5 6.5V9" stroke="#2E7D32" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M12 12.5C13.8 12.5 15 13.7 15 15.5C13.2 15.5 12 14.3 12 12.5Z" fill="#A5D6A7"/>
+        </svg>
+      </div>
+      <div>
+        <span>Shelf<span style="color:#A5D6A7;">Life</span></span>
+        <span class="brand-sub">Freshness &amp; FEFO Grocery System</span>
+      </div>
+      <span class="brand-badge">
+        {% if request.user.role == 'cashier' %}Cashier Terminal{% else %}Stocking Specialist{% endif %}
+      </span>
+    </div>
+    <nav class="nav-links">
+      <span style="font-size:12px; color:#C8E6C9;">Operator: <strong>{{ request.user.username }}</strong></span>
+      <a href="{% url 'portal_logout' %}" style="background:rgba(0,0,0,0.22);">Sign Out</a>
+    </nav>
+  </header>
+  {% endif %}
+
+  <main class="container">
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

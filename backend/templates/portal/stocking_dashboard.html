@@ -1,0 +1,1002 @@
+{% extends "portal/base.html" %}
+{% block title %}Stocker Workstation — ShelfLife{% endblock %}
+{% block content %}
+<style>
+  .stocker-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+
+  .stocker-header h1 {
+    font-size: 24px;
+    font-weight: 800;
+    color: #152118;
+    margin-bottom: 2px;
+  }
+
+  .stocker-header p {
+    font-size: 13px;
+    color: #59675E;
+  }
+
+  .stocker-tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .stocker-tab-btn {
+    background: #FFFFFF;
+    color: #1B241D;
+    border: 1px solid #CFD8D2;
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .stocker-tab-btn.active {
+    background: #1B5E20;
+    border-color: #1B5E20;
+    color: #FFFFFF;
+  }
+
+  .stocker-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr;
+    gap: 20px;
+    align-items: start;
+  }
+
+  .stocker-section {
+    display: none;
+  }
+
+  .stocker-section.active {
+    display: block;
+  }
+
+  .btn-amber-action {
+    background: #E5A910;
+    color: #172018;
+    border: 1px solid #C68E04;
+    border-radius: 6px;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .btn-amber-action:hover {
+    background: #D29A08;
+  }
+
+  .quick-fill-row,
+  .cat-filter-strip {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+
+  .chip-fill {
+    background: #F1F6F3;
+    border: 1px solid #C9D6CE;
+    color: #1B5E20;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  .chip-fill.active {
+    background: #1B5E20;
+    border-color: #1B5E20;
+    color: #FFFFFF;
+  }
+
+  .cat-pill-btn {
+    background: #F5F7F6;
+    color: #36453B;
+    border: 1px solid #D3DDD6;
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .cat-pill-btn.active {
+    background: #1B5E20;
+    border-color: #1B5E20;
+    color: #FFFFFF;
+  }
+
+  .predict-wrap {
+    position: relative;
+  }
+
+  .predict-list {
+    display: none;
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    background: #FFFFFF;
+    border: 1.5px solid #1B5E20;
+    border-radius: 8px;
+    max-height: 260px;
+    overflow-y: auto;
+    z-index: 80;
+    box-shadow: 0 12px 26px rgba(21, 33, 24, 0.14);
+  }
+
+  .predict-item {
+    padding: 8px 12px;
+    cursor: pointer;
+    border-bottom: 1px solid #EEF2EF;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+  }
+
+  .predict-item:last-child {
+    border-bottom: none;
+  }
+
+  .predict-item:hover {
+    background: #E8F5E9;
+  }
+
+  .predict-left,
+  .table-item-cell,
+  .selected-product-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .prod-thumb-box {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+  }
+
+  .prod-thumb-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .predict-title {
+    font-weight: 700;
+    color: #152118;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .predict-sub {
+    font-size: 11px;
+    color: #5A675E;
+  }
+
+  .predict-stock-tag {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: #E8F5E9;
+    color: #1B5E20;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .predict-stock-tag.low {
+    background: #FFEBEE;
+    color: #B71C1C;
+  }
+
+  .selected-product-card {
+    display: none;
+    margin-top: 8px;
+    padding: 10px 12px;
+    background: #F4F8F5;
+    border: 1px solid #C8DCD0;
+    border-radius: 8px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .selected-product-card.show {
+    display: flex;
+  }
+
+  .clear-pick-btn {
+    background: transparent;
+    border: 1px solid #C6D2CA;
+    color: #3E4C43;
+    border-radius: 5px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .clear-pick-btn:hover {
+    background: #FFFFFF;
+  }
+
+  .shelf-scroll-box {
+    max-height: 440px;
+    overflow-y: auto;
+    border: 1px solid #E2E8E4;
+    border-radius: 8px;
+  }
+
+  .shelf-scroll-box table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: #F4F7F5;
+  }
+
+  @media (max-width: 960px) {
+    .stocker-grid-2 {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<div class="stocker-header">
+  <div>
+    <h1>ShelfLife Stocker Workstation</h1>
+    <p>Grocery Inventory &amp; Expiration Monitoring System — Requests, FEFO Batches, Adjustments &amp; Wastage.</p>
+  </div>
+
+  <div class="stocker-tabs" id="stockerTabs">
+    <button type="button" class="stocker-tab-btn active" data-tab="request" onclick="switchStockerTab('request', this)">Request to Admin</button>
+    <button type="button" class="stocker-tab-btn" data-tab="adjustment" onclick="switchStockerTab('adjustment', this)">Stock Adjustment</button>
+    <button type="button" class="stocker-tab-btn" data-tab="shelf" onclick="switchStockerTab('shelf', this)">Shelf Availability</button>
+    <button type="button" class="stocker-tab-btn" data-tab="batches" onclick="switchStockerTab('batches', this)">Shelf Batches &amp; Expiry</button>
+    <button type="button" class="stocker-tab-btn" data-tab="wastage" onclick="switchStockerTab('wastage', this)">Expired &amp; Wastage Log</button>
+  </div>
+</div>
+
+<!-- TAB 1: REQUEST TO ADMIN -->
+<div id="tab-request" class="stocker-section active">
+  <div class="stocker-grid-2">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Send Request to Admin</span>
+      </div>
+
+      <div class="quick-fill-row">
+        <button type="button" id="chipRestock" class="chip-fill active" onclick="fillRequestPreset('existing')">Restock Existing</button>
+        <button type="button" id="chipNew" class="chip-fill" onclick="fillRequestPreset('new')">New Product Request</button>
+      </div>
+
+      <form id="adminRequestForm" method="post" enctype="multipart/form-data" novalidate onsubmit="return validateRequestSubmit()">
+        {% csrf_token %}
+
+        <div class="form-group">
+          <label for="request_mode">Request Mode</label>
+          <select id="request_mode" name="mode" onchange="toggleRequestFields(); persistRequestDraft();">
+            <option value="existing">Restock Existing Product</option>
+            <option value="new">Request New Product</option>
+          </select>
+        </div>
+
+        <div id="restockProductGroup" class="form-group predict-wrap">
+          <label for="req_product_search">Search Product to Restock</label>
+          <div class="cat-filter-strip" id="reqCatPills"></div>
+          <input type="text" id="req_product_search" placeholder="Type e.g. Chick, Brisket, Tuna, Milk..." autocomplete="off" oninput="onReqSearchInput()" onfocus="renderRestockDropdown()">
+          <input type="hidden" id="req_product" name="product_id">
+          <div id="restockPredictList" class="predict-list"></div>
+
+          <div id="selectedRestockCard" class="selected-product-card">
+            <div class="selected-product-meta">
+              <div id="selectedRestockThumb" class="prod-thumb-box"></div>
+              <div>
+                <div id="selectedRestockName" style="font-size:13px; font-weight:800; color:#152118;"></div>
+                <div id="selectedRestockSub" class="predict-sub"></div>
+              </div>
+            </div>
+            <button type="button" class="clear-pick-btn" onclick="clearPickedProduct()">Change</button>
+          </div>
+        </div>
+
+        <div id="newProductGroup" style="display:none;">
+          <div class="form-group">
+            <label for="new_sku">New Product SKU</label>
+            <input type="text" id="new_sku" name="new_sku" placeholder="e.g. PH-MEAT-007" oninput="persistRequestDraft()">
+          </div>
+          <div class="form-group predict-wrap">
+            <label for="new_name">New Product Name</label>
+            <input type="text" id="new_name" name="new_name" placeholder="e.g. Pork Spareribs 1kg" autocomplete="off" oninput="onNewNameInput()" onfocus="renderNewProductHints()">
+            <div id="newProductPredictList" class="predict-list"></div>
+          </div>
+          <div class="form-group">
+            <label for="new_category">Category</label>
+            <select id="new_category" name="new_category" onchange="persistRequestDraft()">
+              <option value="Meat">Meat</option>
+              <option value="Cans">Cans</option>
+              <option value="Juices">Juices</option>
+              <option value="Rice">Rice</option>
+              <option value="Dairy">Dairy</option>
+              <option value="Snacks">Snacks</option>
+              <option value="Condiments">Condiments</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="new_price">Suggested Selling Price (PHP)</label>
+            <input type="number" step="0.01" min="0" id="new_price" name="new_price" placeholder="e.g. 240.00" oninput="persistRequestDraft()">
+          </div>
+          <div class="form-group">
+            <label for="new_image">Product Image (Optional)</label>
+            <input type="file" id="new_image" name="new_image" accept="image/*">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="requested_qty">Requested Quantity</label>
+          <input type="number" id="requested_qty" name="requested_qty" min="1" placeholder="e.g. 25" oninput="persistRequestDraft()">
+        </div>
+
+        <div class="form-group">
+          <label for="expected_expiry_date">Expected Expiration Date (FEFO)</label>
+          <input type="date" id="expected_expiry_date" name="expected_expiry_date" onchange="persistRequestDraft()">
+        </div>
+
+        <div class="form-group">
+          <label for="notes">Note for Admin</label>
+          <textarea id="notes" name="notes" rows="2" placeholder="Reason for restock or new item request..." oninput="persistRequestDraft()"></textarea>
+        </div>
+
+        <button type="submit" class="btn-amber-action" style="width:100%;">Submit Request to Admin</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">My Requests to Admin</span>
+      </div>
+      <div class="shelf-scroll-box">
+        <table>
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>Item</th>
+              <th>Qty</th>
+              <th>Exp Date</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in my_requests %}
+            <tr>
+              <td style="font-size:12px; font-weight:700;">
+                {% if r.product %}Restock{% else %}New Item{% endif %}
+              </td>
+              <td>
+                <div class="table-item-cell">
+                  {% if r.product and r.product.image %}
+                    <span class="prod-thumb-box"><img src="{{ r.product.image.url }}" alt="{{ r.product.name }}"></span>
+                  {% elif r.new_image %}
+                    <span class="prod-thumb-box"><img src="{{ r.new_image.url }}" alt="{{ r.new_name }}"></span>
+                  {% endif %}
+                  <div>
+                    <div style="font-weight:700;">{{ r.product.name|default:r.new_name }}</div>
+                    <div style="font-size:11.5px; color:var(--text-muted);">{{ r.product.sku|default:r.new_sku }}</div>
+                    {% if r.notes %}<div style="font-size:11.5px; color:var(--text-muted);">{{ r.notes }}</div>{% endif %}
+                  </div>
+                </div>
+              </td>
+              <td style="font-weight:700;">{{ r.requested_qty }}</td>
+              <td>{{ r.expected_expiry_date|date:"Y-m-d"|default:"—" }}</td>
+              <td><span class="badge badge-{{ r.status }}">{{ r.status }}</span></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" style="text-align:center; padding:24px; color:var(--text-muted);">No requests sent to Admin yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 2: MANUAL STOCK ADJUSTMENT -->
+<div id="tab-adjustment" class="stocker-section">
+  <div class="stocker-grid-2">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Manual Stock Adjustment</span>
+      </div>
+      <form method="post" action="{% url 'adjust_stock_web' %}">
+        {% csrf_token %}
+        <div class="form-group">
+          <label for="adj_product">Product</label>
+          <select id="adj_product" name="product_id" required>
+            <option value="">-- Select Product --</option>
+            {% for p in all_products %}
+              <option value="{{ p.id }}">{{ p.name }} ({{ p.sku }}) — Sellable: {{ p.sellable_quantity }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="adj_direction">Adjustment Direction</label>
+          <select id="adj_direction" name="direction">
+            <option value="subtract">Subtract / Deduct Stock (-)</option>
+            <option value="add">Add Stock (+)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="adj_reason">Reason</label>
+          <select id="adj_reason" name="reason">
+            <option value="Damaged / Spilled">Damaged / Spilled</option>
+            <option value="Lost / Shrinkage">Lost / Shrinkage</option>
+            <option value="Physical Count Correction">Physical Count Correction</option>
+            <option value="Returned to Shelf">Returned to Shelf</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="adj_qty">Quantity</label>
+          <input type="number" id="adj_qty" name="qty" min="1" placeholder="e.g. 3" required>
+        </div>
+
+        <div class="form-group">
+          <label for="adj_expiry_date">Batch Expiry (If creating new batch on Add)</label>
+          <input type="date" id="adj_expiry_date" name="adj_expiry_date">
+        </div>
+
+        <div class="form-group">
+          <label for="adj_notes">Notes</label>
+          <textarea id="adj_notes" name="notes" rows="2" placeholder="Optional details for audit trail..."></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-green" style="width:100%;">Apply Stock Adjustment</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Recent Stock Adjustments</span>
+      </div>
+      <div class="shelf-scroll-box">
+        <table>
+          <thead>
+            <tr>
+              <th>Date &amp; Time</th>
+              <th>Product</th>
+              <th>Staff</th>
+              <th>Qty</th>
+              <th>Details</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in recent_adjustments %}
+            <tr>
+              <td style="font-size:12px;">{{ m.created_at|date:"Y-m-d H:i" }}</td>
+              <td>
+                <div style="font-weight:700;">{{ m.product.name|default:"Unknown Item" }}</div>
+                <div style="font-size:11.5px; color:var(--text-muted);">{{ m.product.sku|default:"" }}</div>
+              </td>
+              <td>{{ m.user.username|default:"System" }}</td>
+              <td style="font-weight:700;">{{ m.quantity }}</td>
+              <td style="font-size:12px; color:var(--text-muted);">{{ m.notes|default:"—" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" style="text-align:center; padding:24px; color:var(--text-muted);">No manual stock adjustments recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 3: SEPARATED CASHIER SHELF AVAILABILITY -->
+<div id="tab-shelf" class="stocker-section">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Cashier Shelf Availability</span>
+    </div>
+    <div class="shelf-scroll-box">
+      <table>
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Category</th>
+            <th>Sellable</th>
+            <th>Earliest Exp</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in all_products %}
+          <tr>
+            <td>
+              <div class="table-item-cell">
+                <span class="prod-thumb-box shelf-row-thumb" data-cat="{{ p.category|default:'General' }}" data-img="{% if p.image %}{{ p.image.url }}{% endif %}" data-name="{{ p.name }}"></span>
+                <div>
+                  <div style="font-weight:700;">{{ p.name }}</div>
+                  <div style="font-size:11.5px; color:var(--text-muted);">{{ p.sku }}</div>
+                </div>
+              </div>
+            </td>
+            <td>{{ p.category|default:"General" }}</td>
+            <td style="font-weight:700;">{{ p.sellable_quantity }}</td>
+            <td>{{ p.expiry_date|date:"Y-m-d"|default:"—" }}</td>
+            <td><span class="badge badge-{{ p.status }}">{{ p.status }}</span></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" style="text-align:center; padding:24px; color:var(--text-muted);">No products in catalog yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 4: SHELF BATCHES & EXPIRY DISPOSAL -->
+<div id="tab-batches" class="stocker-section">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Active Batches &amp; Expiry Disposal</span>
+      <form method="post" action="{% url 'dispose_expired_web' %}" style="display:inline;">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger btn-sm">Dispose All Expired</button>
+      </form>
+    </div>
+    <div class="shelf-scroll-box">
+      <table>
+        <thead>
+          <tr>
+            <th>Batch #</th>
+            <th>Product</th>
+            <th>Remaining</th>
+            <th>Expiration</th>
+            <th>Batch Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in batches %}
+          <tr>
+            <td style="font-family:monospace;">{{ b.batch_number }}</td>
+            <td style="font-weight:700;">{{ b.product.name }}</td>
+            <td>{{ b.quantity_remaining }}</td>
+            <td>{{ b.expiration_date|date:"Y-m-d" }}</td>
+            <td><span class="badge badge-{{ b.status }}">{{ b.status }}</span></td>
+            <td>
+              {% if b.status == "EXPIRED" %}
+                <form method="post" action="{% url 'dispose_single_batch_web' b.id %}" style="display:inline;">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-danger btn-sm">Dispose</button>
+                </form>
+              {% else %}
+                <span style="font-size:12px; color:var(--text-muted);">&mdash;</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" style="text-align:center; padding:24px; color:var(--text-muted);">No active batches recorded.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 5: EXPIRED PRODUCT & WASTAGE LOG -->
+<div id="tab-wastage" class="stocker-section">
+  <div class="card">
+    <div class="card-header" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
+      <div>
+        <span class="card-title">Expired Product &amp; Wastage Log</span>
+        <span style="margin-left:10px; font-size:12.5px; font-weight:800; color:#B71C1C;">
+          Total Disposed: {{ total_disposed_units|default:0 }} units &bull; Wastage Loss: &#8369;{{ total_wastage_value|default:"0.00" }}
+        </span>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a href="{% url 'download_disposal_report_web' %}" class="btn btn-sm" style="text-decoration:none;">
+          Download Wastage (.CSV)
+        </a>
+        <form method="post" action="{% url 'dispose_expired_web' %}" style="display:inline;">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-danger btn-sm">Dispose All Expired</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="shelf-scroll-box">
+      <table>
+        <thead>
+          <tr>
+            <th>Date &amp; Time</th>
+            <th>Product &amp; Batch</th>
+            <th>Disposed By</th>
+            <th>Qty</th>
+            <th>Wastage Loss</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in disposal_rows %}
+          <tr>
+            <td style="font-size:12px;">{{ row.movement.created_at|date:"Y-m-d H:i" }}</td>
+            <td>
+              <div style="font-weight:700;">{{ row.movement.product.name|default:"Unknown Item" }}</div>
+              <div style="font-size:11.5px; color:var(--text-muted);">
+                {{ row.movement.product.sku|default:"" }}
+                {% if row.movement.batch %}&bull; Batch {{ row.movement.batch.batch_number }} (Exp: {{ row.movement.batch.expiration_date|date:"Y-m-d" }}){% endif %}
+              </div>
+              {% if row.movement.notes %}<div style="font-size:11.5px; color:var(--text-muted);">{{ row.movement.notes }}</div>{% endif %}
+            </td>
+            <td>{{ row.movement.user.username|default:"System" }}</td>
+            <td style="font-weight:700;">{{ row.movement.quantity }}</td>
+            <td style="font-weight:800; color:#B71C1C;">&#8369;{{ row.loss_amount }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" style="text-align:center; padding:24px; color:var(--text-muted);">No expired items disposed yet.</td></tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr style="background:#FFF8F8; font-weight:800;">
+            <td colspan="3" style="text-align:right; padding:12px;">TOTAL EXPIRED WASTAGE:</td>
+            <td style="padding:12px;">{{ total_disposed_units|default:0 }}</td>
+            <td style="color:#B71C1C; font-size:14px; padding:12px;">&#8369;{{ total_wastage_value|default:"0.00" }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="catalogDataHolder" style="display:none;">
+  {% for p in all_products %}
+    <span class="cat-prod-raw"
+      data-id="{{ p.id }}"
+      data-name="{{ p.name }}"
+      data-sku="{{ p.sku }}"
+      data-category="{{ p.category|default:'General' }}"
+      data-stock="{{ p.sellable_quantity|default:0 }}"
+      data-image="{% if p.image %}{{ p.image.url }}{% endif %}"></span>
+  {% endfor %}
+</div>
+
+<script>
+const CATALOG_PRODUCTS = Array.from(document.querySelectorAll("#catalogDataHolder .cat-prod-raw")).map(el => ({
+  id: el.dataset.id || "",
+  name: el.dataset.name || "",
+  sku: el.dataset.sku || "",
+  category: el.dataset.category || "General",
+  stock: parseInt(el.dataset.stock || "0", 10) || 0,
+  image: el.dataset.image || ""
+}));
+
+const CATEGORIES = ["All", "Meat", "Cans", "Juices", "Rice", "Dairy", "Snacks", "Condiments"];
+const CATEGORY_META = {
+  "Meat":       { icon: "🥩", bg: "#FFEBEE" },
+  "Cans":       { icon: "🥫", bg: "#E3F2FD" },
+  "Juices":     { icon: "🧃", bg: "#FFF3E0" },
+  "Rice":       { icon: "🌾", bg: "#F1F8E9" },
+  "Dairy":      { icon: "🥛", bg: "#E8F5E9" },
+  "Snacks":     { icon: "🍿", bg: "#FFFDE7" },
+  "Condiments": { icon: "🫙", bg: "#EFEBE9" },
+  "General":    { icon: "📦", bg: "#F3F6F4" }
+};
+
+const REQ_DRAFT_KEY = "shelflife_stocker_req_draft_v1";
+const ACTIVE_TAB_KEY = "shelflife_stocker_active_tab_v1";
+let activeReqCat = "All";
+
+const getCatMeta = cat => CATEGORY_META[cat] || CATEGORY_META["General"];
+
+function applyThumbToElement(el, item) {
+  const meta = getCatMeta(item.category);
+  el.innerHTML = "";
+  if (item.image) {
+    const img = document.createElement("img");
+    img.src = item.image;
+    img.alt = item.name || "";
+    img.onerror = () => {
+      el.style.background = meta.bg;
+      el.textContent = meta.icon;
+    };
+    el.appendChild(img);
+  } else {
+    el.style.background = meta.bg;
+    el.textContent = meta.icon;
+  }
+}
+
+function buildThumbHtml(item) {
+  const meta = getCatMeta(item.category);
+  const safeName = (item.name || "").replace(/"/g, "&quot;");
+  if (item.image) {
+    return `<img src="${item.image}" alt="${safeName}" onerror="this.parentNode.style.background='${meta.bg}'; this.parentNode.textContent='${meta.icon}';">`;
+  }
+  return `<span style="display:inline-flex;width:100%;height:100%;align-items:center;justify-content:center;background:${meta.bg};">${meta.icon}</span>`;
+}
+
+function buildCategoryPills() {
+  const wrap = document.getElementById("reqCatPills");
+  if (!wrap) return;
+  wrap.innerHTML = CATEGORIES.map(cat =>
+    `<button type="button" class="cat-pill-btn ${cat === activeReqCat ? "active" : ""}" onclick="selectCatFilter('${cat}')">${cat}</button>`
+  ).join("");
+}
+
+function selectCatFilter(cat) {
+  activeReqCat = cat;
+  buildCategoryPills();
+  renderRestockDropdown();
+}
+
+function switchStockerTab(tabName, btnEl) {
+  document.querySelectorAll("#stockerTabs .stocker-tab-btn").forEach(b => b.classList.remove("active"));
+  const activeBtn = btnEl || document.querySelector(`#stockerTabs .stocker-tab-btn[data-tab="${tabName}"]`);
+  if (activeBtn) activeBtn.classList.add("active");
+
+  document.querySelectorAll(".stocker-section").forEach(sec => sec.classList.remove("active"));
+  const target = document.getElementById(`tab-${tabName}`);
+  if (target) target.classList.add("active");
+
+  try { sessionStorage.setItem(ACTIVE_TAB_KEY, tabName); } catch (e) {}
+}
+
+function toggleRequestFields() {
+  const isNew = document.getElementById("request_mode").value === "new";
+  document.getElementById("restockProductGroup").style.display = isNew ? "none" : "block";
+  document.getElementById("newProductGroup").style.display = isNew ? "block" : "none";
+  document.getElementById("chipRestock").classList.toggle("active", !isNew);
+  document.getElementById("chipNew").classList.toggle("active", isNew);
+}
+
+function fillRequestPreset(mode) {
+  document.getElementById("request_mode").value = mode;
+  toggleRequestFields();
+  persistRequestDraft();
+}
+
+function findMatchingProducts(query, catFilter, limit = 10) {
+  const q = (query || "").trim().toLowerCase();
+  return CATALOG_PRODUCTS.filter(item => {
+    const matchesCat = !catFilter || catFilter === "All" || item.category.toLowerCase() === catFilter.toLowerCase();
+    const matchesQuery = !q ||
+      item.name.toLowerCase().includes(q) ||
+      item.sku.toLowerCase().includes(q) ||
+      item.category.toLowerCase().includes(q);
+    return matchesCat && matchesQuery;
+  }).slice(0, limit);
+}
+
+function renderItemRowHtml(item, clickHandlerName) {
+  const lowClass = item.stock <= 5 ? "low" : "";
+  return `
+    <div class="predict-item" onclick="${clickHandlerName}('${item.id}')">
+      <div class="predict-left">
+        <span class="prod-thumb-box">${buildThumbHtml(item)}</span>
+        <div style="min-width:0;">
+          <div class="predict-title">${item.name}</div>
+          <div class="predict-sub">${item.category} &bull; ${item.sku}</div>
+        </div>
+      </div>
+      <span class="predict-stock-tag ${lowClass}">${item.stock} left</span>
+    </div>`;
+}
+
+function persistRequestDraft() {
+  try {
+    const draft = {
+      mode: document.getElementById("request_mode").value || "existing",
+      productId: document.getElementById("req_product").value || "",
+      searchText: document.getElementById("req_product_search").value || "",
+      newSku: document.getElementById("new_sku").value || "",
+      newName: document.getElementById("new_name").value || "",
+      newCategory: document.getElementById("new_category").value || "Meat",
+      newPrice: document.getElementById("new_price").value || "",
+      qty: document.getElementById("requested_qty").value || "",
+      expDate: document.getElementById("expected_expiry_date").value || "",
+      notes: document.getElementById("notes").value || ""
+    };
+    sessionStorage.setItem(REQ_DRAFT_KEY, JSON.stringify(draft));
+  } catch (e) {}
+}
+
+function restoreRequestDraftIfError() {
+  try {
+    const raw = sessionStorage.getItem(REQ_DRAFT_KEY);
+    if (!raw) return;
+
+    const hasError = document.querySelector(".alert-danger, .message.error, .errorlist") !== null ||
+      (document.body && document.body.innerText.includes("Please enter a valid quantity and expiration date"));
+    if (!hasError) {
+      sessionStorage.removeItem(REQ_DRAFT_KEY);
+      return;
+    }
+
+    const d = JSON.parse(raw);
+    if (d.mode) { document.getElementById("request_mode").value = d.mode; toggleRequestFields(); }
+    if (d.newSku) document.getElementById("new_sku").value = d.newSku;
+    if (d.newName) document.getElementById("new_name").value = d.newName;
+    if (d.newCategory) document.getElementById("new_category").value = d.newCategory;
+    if (d.newPrice) document.getElementById("new_price").value = d.newPrice;
+    if (d.qty) document.getElementById("requested_qty").value = d.qty;
+    if (d.expDate) document.getElementById("expected_expiry_date").value = d.expDate;
+    if (d.notes) document.getElementById("notes").value = d.notes;
+    if (d.searchText) document.getElementById("req_product_search").value = d.searchText;
+    if (d.productId) pickRestockProduct(d.productId, false);
+  } catch (e) {}
+}
+
+function onReqSearchInput() {
+  document.getElementById("req_product").value = "";
+  document.getElementById("selectedRestockCard").classList.remove("show");
+  persistRequestDraft();
+  renderRestockDropdown();
+}
+
+function renderRestockDropdown() {
+  const input = document.getElementById("req_product_search");
+  const listEl = document.getElementById("restockPredictList");
+  const matches = findMatchingProducts(input.value, activeReqCat, 10);
+
+  if (!matches.length) {
+    listEl.innerHTML = `<div class="predict-item"><span class="predict-sub">No matching product found. Switch to New Product Request if this is a brand-new item.</span></div>`;
+  } else {
+    listEl.innerHTML = matches.map(item => renderItemRowHtml(item, "pickRestockProduct")).join("");
+  }
+  listEl.style.display = "block";
+}
+
+function pickRestockProduct(id, shouldPersist = true) {
+  const chosen = CATALOG_PRODUCTS.find(p => String(p.id) === String(id));
+  if (!chosen) return;
+
+  document.getElementById("req_product").value = chosen.id;
+  document.getElementById("req_product_search").value = `${chosen.name} (${chosen.sku})`;
+  document.getElementById("restockPredictList").style.display = "none";
+
+  applyThumbToElement(document.getElementById("selectedRestockThumb"), chosen);
+  document.getElementById("selectedRestockName").textContent = chosen.name;
+  document.getElementById("selectedRestockSub").textContent =
+    `${chosen.category} • ${chosen.sku} • Sellable: ${chosen.stock}`;
+  document.getElementById("selectedRestockCard").classList.add("show");
+
+  if (shouldPersist) persistRequestDraft();
+}
+
+function onNewNameInput() {
+  persistRequestDraft();
+  renderNewProductHints();
+}
+
+function renderNewProductHints() {
+  const input = document.getElementById("new_name");
+  const listEl = document.getElementById("newProductPredictList");
+  const q = (input.value || "").trim().toLowerCase();
+  const matches = q ? findMatchingProducts(q, "All", 6) : [];
+
+  if (!matches.length) {
+    listEl.style.display = "none";
+    return;
+  }
+
+  listEl.innerHTML = matches.map(item => `
+    <div class="predict-item" onclick="useExistingForRestock('${item.id}')">
+      <div class="predict-left">
+        <span class="prod-thumb-box">${buildThumbHtml(item)}</span>
+        <div>
+          <div class="predict-title">${item.name}</div>
+          <div class="predict-sub">Already in catalog (${item.category}) — Click to restock</div>
+        </div>
+      </div>
+      <span class="predict-stock-tag">${item.stock} left</span>
+    </div>`).join("");
+  listEl.style.display = "block";
+}
+
+function useExistingForRestock(id) {
+  document.getElementById("newProductPredictList").style.display = "none";
+  document.getElementById("request_mode").value = "existing";
+  toggleRequestFields();
+  pickRestockProduct(id);
+}
+
+function clearPickedProduct() {
+  document.getElementById("req_product").value = "";
+  document.getElementById("req_product_search").value = "";
+  document.getElementById("selectedRestockCard").classList.remove("show");
+  persistRequestDraft();
+  document.getElementById("req_product_search").focus();
+  renderRestockDropdown();
+}
+
+function validateRequestSubmit() {
+  persistRequestDraft();
+  const mode = document.getElementById("request_mode").value;
+  const qty = parseInt(document.getElementById("requested_qty").value || "0", 10);
+  const expDate = document.getElementById("expected_expiry_date").value;
+
+  if (mode === "existing") {
+    if (!document.getElementById("req_product").value) {
+      document.getElementById("req_product_search").focus();
+      renderRestockDropdown();
+      alert("Pumili muna ng existing product na ire-restock.");
+      return false;
+    }
+  } else {
+    const sku = document.getElementById("new_sku").value.trim();
+    const name = document.getElementById("new_name").value.trim();
+    if (!sku || !name) {
+      alert("Ilagay ang New Product SKU at Product Name.");
+      return false;
+    }
+  }
+
+  if (!qty || qty < 1) {
+    document.getElementById("requested_qty").focus();
+    alert("Ilagay ang valid requested quantity (1 o higit pa).");
+    return false;
+  }
+  if (!expDate) {
+    document.getElementById("expected_expiry_date").focus();
+    alert("Piliin ang Expected Expiration Date (gamit ang calendar picker).");
+    return false;
+  }
+  return true;
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  buildCategoryPills();
+
+  document.querySelectorAll(".shelf-row-thumb").forEach(el => {
+    applyThumbToElement(el, {
+      name: el.getAttribute("data-name") || "",
+      category: el.getAttribute("data-cat") || "General",
+      image: el.getAttribute("data-img") || ""
+    });
+  });
+
+  try {
+    const savedTab = sessionStorage.getItem(ACTIVE_TAB_KEY);
+    if (savedTab && document.getElementById(`tab-${savedTab}`)) {
+      switchStockerTab(savedTab, null);
+    }
+  } catch (e) {}
+
+  restoreRequestDraftIfError();
+});
+
+document.addEventListener("click", e => {
+  if (!e.target.closest(".predict-wrap")) {
+    document.querySelectorAll(".predict-list").forEach(el => {
+      el.style.display = "none";
+    });
+  }
+});
+</script>
+{% endblock %}[cite: 9]
