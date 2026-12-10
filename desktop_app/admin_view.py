@@ -1,3 +1,4 @@
+import re
 import tkinter as tk
 from datetime import datetime
 from tkinter import messagebox, ttk
@@ -5,6 +6,140 @@ from tkinter import messagebox, ttk
 from api_client import ApiError
 from login_view import draw_berdemart_logo
 from theme import COLORS, STATUS_LABEL, apply_row_tags, money
+
+COMMON_PASSWORDS = {
+    "12345678",
+    "123456789",
+    "1234567890",
+    "password",
+    "password1",
+    "password123",
+    "admin123",
+    "admin1234",
+    "qwerty123",
+    "qwertyuiop",
+    "abc12345",
+    "letmein",
+    "welcome1",
+    "shelflife",
+    "shelflife123",
+    "admin",
+    "root",
+    "passw0rd",
+    "p@ssw0rd",
+    "iloveyou",
+    "monkey123",
+    "dragon123",
+}
+
+ASC_NUM_SEQ = "0123456789"
+DESC_NUM_SEQ = "9876543210"
+
+
+def _has_number_sequence(value: str, length: int = 4) -> bool:
+    for run in re.findall(r"\d+", value or ""):
+        if len(run) < length:
+            continue
+        for i in range(len(run) - length + 1):
+            chunk = run[i : i + length]
+            if chunk in ASC_NUM_SEQ or chunk in DESC_NUM_SEQ:
+                return True
+    return False
+
+
+def _has_repeated_chars(value: str, run_length: int = 3) -> bool:
+    if not value:
+        return False
+    if len(set(value)) == 1:
+        return True
+    return bool(re.search(rf"(.)\1{{{run_length - 1},}}", value))
+
+
+def _evaluate_client_password(pwd: str, confirm_pwd: str, username: str = "", email: str = "") -> list[str]:
+    issues: list[str] = []
+    if not pwd:
+        issues.append("Password is required.")
+        return issues
+
+    if len(pwd) < 8:
+        issues.append("Password must be at least 8 characters long.")
+    if pwd.isdigit():
+        issues.append("Numbers only are not allowed.")
+    if pwd.isalpha():
+        issues.append("Letters only are not allowed.")
+    if not re.search(r"[A-Z]", pwd):
+        issues.append("Password must contain at least one uppercase letter.")
+    if not re.search(r"[a-z]", pwd):
+        issues.append("Password must contain at least one lowercase letter.")
+    if not re.search(r"[0-9]", pwd):
+        issues.append("Password must contain at least one number.")
+    if not re.search(r"[^A-Za-z0-9]", pwd):
+        issues.append("Password must contain at least one special character.")
+
+    lowered = pwd.lower()
+    if lowered in COMMON_PASSWORDS:
+        issues.append("This password is too common. Please choose a stronger password.")
+    if _has_repeated_chars(pwd, run_length=3):
+        issues.append("Repeated characters are not allowed.")
+    if _has_number_sequence(pwd, length=4):
+        issues.append("Simple number sequences are not allowed.")
+    if username and username.strip().lower() in lowered:
+        issues.append("Password cannot contain the username.")
+    if email and "@" in email:
+        prefix = email.split("@", 1)[0].strip().lower()
+        if len(prefix) >= 3 and prefix in lowered:
+            issues.append("Password cannot contain your email prefix.")
+
+    if confirm_pwd and pwd != confirm_pwd:
+        issues.append("Passwords do not match.")
+
+    return issues
+
+
+def _extract_api_error_lines(exc: ApiError) -> list[str]:
+    messages: list[str] = []
+    candidates = []
+    for attr in ("payload", "data", "detail", "errors"):
+        val = getattr(exc, attr, None)
+        if val is not None:
+            candidates.append(val)
+
+    resp = getattr(exc, "response", None)
+    if resp is not None:
+        try:
+            candidates.append(resp.json())
+        except Exception:
+            pass
+
+    def _collect(obj):
+        if isinstance(obj, str):
+            txt = obj.strip()
+            if txt and txt not in messages:
+                messages.append(txt)
+        elif isinstance(obj, list):
+            for item in obj:
+                _collect(item)
+        elif isinstance(obj, dict):
+            if isinstance(obj.get("error_list"), list):
+                for item in obj["error_list"]:
+                    _collect(item)
+            if isinstance(obj.get("errors"), dict):
+                for f_msgs in obj["errors"].values():
+                    _collect(f_msgs)
+            for k, v in obj.items():
+                if k in ("error_list", "errors"):
+                    continue
+                if k == "detail" and str(v).strip() == "Account validation failed." and messages:
+                    continue
+                _collect(v)
+
+    for c in candidates:
+        _collect(c)
+
+    if not messages and str(exc).strip():
+        messages.append(str(exc).strip())
+
+    return messages or ["Account validation failed."]
 
 
 class AdminView(ttk.Frame):
@@ -89,8 +224,10 @@ class AdminView(ttk.Frame):
 
         self.new_user_var = tk.StringVar()
         self.new_pass_var = tk.StringVar()
+        self.new_confirm_pass_var = tk.StringVar()
         self.new_email_var = tk.StringVar()
         self.new_role_var = tk.StringVar(value="cashier")
+        self.pass_feedback_var = tk.StringVar(value="")
 
         self.adj_product_var = tk.StringVar()
         self.adj_direction_var = tk.StringVar(value="subtract")
@@ -381,6 +518,26 @@ class AdminView(ttk.Frame):
         self.sale_tree.pack(side="left", fill="both", expand=True)
         sb.pack(side="right", fill="y")
 
+    def _update_live_password_feedback(self, *_args):
+        pwd = self.new_pass_var.get()
+        confirm_pwd = self.new_confirm_pass_var.get()
+        uname = self.new_user_var.get().strip()
+        email = self.new_email_var.get().strip()
+
+        if not pwd and not confirm_pwd:
+            self.pass_feedback_var.set("")
+            return
+
+        issues = _evaluate_client_password(pwd, confirm_pwd, uname, email)
+        if not issues:
+            self.pass_feedback_var.set("✓ Password requirements met.")
+            if hasattr(self, "pass_feedback_lbl"):
+                self.pass_feedback_lbl.configure(fg="#1B5E20")
+        else:
+            self.pass_feedback_var.set(" • ".join(issues[:3]))
+            if hasattr(self, "pass_feedback_lbl"):
+                self.pass_feedback_lbl.configure(fg="#B71C1C")
+
     def _build_users_tab(self):
         layout = ttk.Frame(self.tab_users, style="Card.TFrame")
         layout.pack(fill="both", expand=True)
@@ -398,17 +555,36 @@ class AdminView(ttk.Frame):
 
         tk.Label(form_box, text="Assigned Role", bg="#F7F9F8", font=("Segoe UI", 8, "bold")).pack(anchor="w")
         role_cb = ttk.Combobox(form_box, textvariable=self.new_role_var,
-                               values=["cashier", "stocking"], state="readonly")
-        role_cb.pack(fill="x", pady=(1, 5))
+                               values=["cashier", "stocking", "admin"], state="readonly")
+        role_cb.pack(fill="x", pady=(1, 4))
 
         tk.Label(form_box, text="Username", bg="#F7F9F8", font=("Segoe UI", 8, "bold")).pack(anchor="w")
-        ttk.Entry(form_box, textvariable=self.new_user_var).pack(fill="x", pady=(1, 5))
+        ttk.Entry(form_box, textvariable=self.new_user_var).pack(fill="x", pady=(1, 4))
 
         tk.Label(form_box, text="Password", bg="#F7F9F8", font=("Segoe UI", 8, "bold")).pack(anchor="w")
-        ttk.Entry(form_box, textvariable=self.new_pass_var, show="•").pack(fill="x", pady=(1, 5))
+        ttk.Entry(form_box, textvariable=self.new_pass_var, show="•").pack(fill="x", pady=(1, 4))
+
+        tk.Label(form_box, text="Confirm Password", bg="#F7F9F8", font=("Segoe UI", 8, "bold")).pack(anchor="w")
+        ttk.Entry(form_box, textvariable=self.new_confirm_pass_var, show="•").pack(fill="x", pady=(1, 4))
+
+        self.pass_feedback_lbl = tk.Label(
+            form_box,
+            textvariable=self.pass_feedback_var,
+            bg="#F7F9F8",
+            fg="#B71C1C",
+            font=("Segoe UI", 8),
+            wraplength=260,
+            justify="left",
+        )
+        self.pass_feedback_lbl.pack(anchor="w", pady=(0, 3))
+
+        self.new_user_var.trace_add("write", self._update_live_password_feedback)
+        self.new_pass_var.trace_add("write", self._update_live_password_feedback)
+        self.new_confirm_pass_var.trace_add("write", self._update_live_password_feedback)
+        self.new_email_var.trace_add("write", self._update_live_password_feedback)
 
         tk.Label(form_box, text="Email (Optional)", bg="#F7F9F8", font=("Segoe UI", 8, "bold")).pack(anchor="w")
-        ttk.Entry(form_box, textvariable=self.new_email_var).pack(fill="x", pady=(1, 8))
+        ttk.Entry(form_box, textvariable=self.new_email_var).pack(fill="x", pady=(1, 6))
 
         ttk.Button(form_box, text="+ Create Staff Account", style="Accent.TButton",
                    command=self.create_staff_account).pack(fill="x", pady=(2, 0))
@@ -638,24 +814,104 @@ class AdminView(ttk.Frame):
                 "Active" if u["is_active"] else "Disabled",
             ))
 
+    def _post_api(self, path: str, payload: dict):
+        if hasattr(self.app.api, "post"):
+            try:
+                return self.app.api.post(path, json=payload)
+            except TypeError:
+                return self.app.api.post(path, payload)
+
+        for kw in ("data", "payload", "body", "params"):
+            try:
+                return self.app.api._request("POST", path, **{kw: payload})
+            except TypeError:
+                continue
+
+        return self.app.api._request("POST", path, payload)
+
     def create_staff_account(self):
         username = self.new_user_var.get().strip()
-        password = self.new_pass_var.get().strip()
-        role = self.new_role_var.get()
+        password = self.new_pass_var.get()
+        confirm_password = self.new_confirm_pass_var.get()
+        role = self.new_role_var.get().strip().lower()
         email = self.new_email_var.get().strip()
 
-        if not username or not password:
-            return messagebox.showerror("Missing Fields", "Username and password are required.", parent=self)
+        if not username:
+            return messagebox.showerror("Missing Fields", "Username is required.", parent=self)
+        if len(username) < 4:
+            return messagebox.showerror("Invalid Username", "Username must be at least 4 characters long.", parent=self)
+        if not password:
+            return messagebox.showerror("Missing Fields", "Password is required.", parent=self)
+        if not confirm_password:
+            return messagebox.showerror("Missing Fields", "Confirm password is required.", parent=self)
+
+        client_issues = _evaluate_client_password(password, confirm_password, username, email)
+        if client_issues:
+            return messagebox.showerror(
+                "Could not create account",
+                "\n".join(f"• {msg}" for msg in client_issues),
+                parent=self,
+            )
 
         try:
-            self.app.api.create_user(username=username, password=password, role=role, email=email)
+            if role == "admin" and hasattr(self.app.api, "create_admin_account"):
+                self.app.api.create_admin_account(
+                    username=username,
+                    email=email,
+                    password=password,
+                    confirm_password=confirm_password,
+                )
+            elif role == "admin":
+                self._post_api(
+                    "users/create-admin/",
+                    {
+                        "username": username,
+                        "email": email,
+                        "password": password,
+                        "confirm_password": confirm_password,
+                    },
+                )
+            else:
+                try:
+                    self.app.api.create_user(
+                        username=username,
+                        password=password,
+                        confirm_password=confirm_password,
+                        role=role,
+                        email=email,
+                    )
+                except TypeError:
+                    self.app.api.create_user(
+                        username=username,
+                        password=password,
+                        role=role,
+                        email=email,
+                    )
         except ApiError as exc:
-            return self.app.handle_error(exc, "Could not create account", self)
+            err_lines = _extract_api_error_lines(exc)
+            return messagebox.showerror(
+                "Could not create account",
+                "\n".join(f"• {msg}" for msg in err_lines),
+                parent=self,
+            )
+        except Exception as exc:
+            return messagebox.showerror(
+                "Could not create account",
+                f"Unexpected error: {exc}",
+                parent=self,
+            )
 
         self.new_user_var.set("")
         self.new_pass_var.set("")
+        self.new_confirm_pass_var.set("")
         self.new_email_var.set("")
-        messagebox.showinfo("Account Created", f"Created {role.upper()} account '{username}'. They can now log in via the Web Portal!", parent=self)
+        self.pass_feedback_var.set("")
+        success_msg = (
+            "Admin account created successfully!"
+            if role == "admin"
+            else f"Created {role.upper()} account '{username}'. They can now log in via the Web Portal!"
+        )
+        messagebox.showinfo("Account Created", success_msg, parent=self)
         self.load_users()
 
     def toggle_selected_user(self):

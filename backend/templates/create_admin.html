@@ -1,0 +1,245 @@
+{% extends "portal/base.html" %}
+
+{% block content %}
+<div class="admin-create-container">
+  <h2>Create Admin Account</h2>
+
+  {% if messages %}
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags }}" role="alert">{{ message }}</div>
+    {% endfor %}
+  {% endif %}
+
+  {% if error_messages %}
+    <div id="server-error-box" class="alert alert-danger" role="alert">
+      <strong>Please resolve the following issues:</strong>
+      <ul>
+        {% for err in error_messages %}
+          <li>{{ err }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+
+  <form id="admin-account-form" method="post" novalidate>
+    {% csrf_token %}
+
+    <div class="form-group">
+      <label for="id_username">Username</label>
+      <input
+        type="text"
+        id="id_username"
+        name="username"
+        value="{{ form_data.username|default:'' }}"
+        required
+      />
+      {% if field_errors.username %}
+        <small class="field-error">{{ field_errors.username.0 }}</small>
+      {% endif %}
+    </div>
+
+    <div class="form-group">
+      <label for="id_email">Email</label>
+      <input
+        type="email"
+        id="id_email"
+        name="email"
+        value="{{ form_data.email|default:'' }}"
+        required
+      />
+      {% if field_errors.email %}
+        <small class="field-error">{{ field_errors.email.0 }}</small>
+      {% endif %}
+    </div>
+
+    <div class="form-group">
+      <label for="id_password">Password</label>
+      <input
+        type="password"
+        id="id_password"
+        name="password"
+        autocomplete="new-password"
+        required
+      />
+      <ul id="password-checklist">
+        <li data-rule="length">At least 8 characters</li>
+        <li data-rule="upper">At least one uppercase letter (A-Z)</li>
+        <li data-rule="lower">At least one lowercase letter (a-z)</li>
+        <li data-rule="number">At least one number (0-9)</li>
+        <li data-rule="special">At least one special character</li>
+        <li data-rule="not_only_type">Not numbers only or letters only</li>
+        <li data-rule="pattern">Not a common password, repeated characters, or simple number sequence</li>
+      </ul>
+      {% if field_errors.password %}
+        <ul class="field-error">
+          {% for p_err in field_errors.password %}
+            <li>{{ p_err }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </div>
+
+    <div class="form-group">
+      <label for="id_confirm_password">Confirm Password</label>
+      <input
+        type="password"
+        id="id_confirm_password"
+        name="confirm_password"
+        autocomplete="new-password"
+        required
+      />
+    </div>
+
+    <div id="live-validation-alert" class="alert alert-danger" style="display: none;" role="alert"></div>
+
+    <button type="submit">Create Admin Account</button>
+  </form>
+</div>
+
+<style>
+  #password-checklist li.passed { color: #198754; font-weight: 600; }
+  #password-checklist li.failed { color: #dc3545; }
+</style>
+
+<script>
+(function () {
+  const form = document.getElementById("admin-account-form");
+  if (!form) return;
+
+  const usernameInput = document.getElementById("id_username");
+  const emailInput = document.getElementById("id_email");
+  const passwordInput = document.getElementById("id_password");
+  const confirmInput = document.getElementById("id_confirm_password");
+  const liveAlert = document.getElementById("live-validation-alert");
+
+  const COMMON_PASSWORDS = new Set([
+    "12345678", "123456789", "1234567890", "password", "password1",
+    "password123", "admin123", "admin1234", "qwerty123", "qwertyuiop",
+    "abc12345", "letmein", "welcome1", "shelflife", "shelflife123",
+    "admin", "root", "passw0rd", "p@ssw0rd", "iloveyou", "monkey123", "dragon123"
+  ]);
+
+  const ASC_NUM = "0123456789";
+  const DESC_NUM = "9876543210";
+
+  function hasNumberSequence(pwd, len = 4) {
+    const runs = pwd.match(/\d+/g) || [];
+    for (const run of runs) {
+      if (run.length < len) continue;
+      for (let i = 0; i <= run.length - len; i++) {
+        const chunk = run.slice(i, i + len);
+        if (ASC_NUM.includes(chunk) || DESC_NUM.includes(chunk)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function hasRepeatedChars(pwd, runLen = 3) {
+    if (!pwd) return false;
+    if (new Set(pwd).size === 1) return true;
+    return new RegExp(`(.)\\1{${runLen - 1},}`).test(pwd);
+  }
+
+  function evaluateAll(showMissingRequired = false) {
+    const pwd = passwordInput.value;
+    const confirmPwd = confirmInput.value;
+    const uname = usernameInput.value.trim();
+    const emailVal = emailInput.value.trim().toLowerCase();
+
+    const checks = {
+      length: pwd.length >= 8,
+      upper: /[A-Z]/.test(pwd),
+      lower: /[a-z]/.test(pwd),
+      number: /[0-9]/.test(pwd),
+      special: /[^A-Za-z0-9]/.test(pwd),
+      not_only_type: pwd.length > 0 && !/^\d+$/.test(pwd) && !/^[A-Za-z]+$/.test(pwd),
+      pattern: true,
+    };
+
+    const issues = [];
+
+    if (showMissingRequired) {
+      if (!uname) issues.push("Username is required.");
+      else if (uname.length < 4) issues.push("Username must be at least 4 characters long.");
+      if (!emailVal) issues.push("Email address is required.");
+      else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emailVal)) issues.push("Enter a valid email address.");
+    }
+
+    if (pwd.length > 0 || showMissingRequired) {
+      if (!pwd) {
+        issues.push("Password is required.");
+      } else {
+        if (!checks.length) issues.push("Password must be at least 8 characters long.");
+        if (/^\d+$/.test(pwd)) issues.push("Numbers only are not allowed.");
+        if (/^[A-Za-z]+$/.test(pwd)) issues.push("Letters only are not allowed.");
+        if (!checks.upper) issues.push("Password must contain at least one uppercase letter.");
+        if (!checks.lower) issues.push("Password must contain at least one lowercase letter.");
+        if (!checks.number) issues.push("Password must contain at least one number.");
+        if (!checks.special) issues.push("Password must contain at least one special character.");
+
+        const lower = pwd.toLowerCase();
+        const isCommon = COMMON_PASSWORDS.has(lower);
+        const isRepeated = hasRepeatedChars(pwd, 3);
+        const isSeq = hasNumberSequence(pwd, 4);
+        const hitUser = uname.length > 0 && lower.includes(uname.toLowerCase());
+        const emailPrefix = emailVal.includes("@") ? emailVal.split("@")[0].trim() : "";
+        const hitEmail = emailPrefix.length >= 3 && lower.includes(emailPrefix);
+
+        if (isCommon || isRepeated || isSeq || hitUser || hitEmail) {
+          checks.pattern = false;
+          if (isCommon) issues.push("This password is too common. Please choose a stronger password.");
+          if (isRepeated) issues.push("Repeated characters are not allowed.");
+          if (isSeq) issues.push("Simple number sequences are not allowed.");
+          if (hitUser) issues.push("Password cannot contain the username.");
+          if (hitEmail) issues.push("Password cannot contain your email prefix.");
+        }
+      }
+    }
+
+    if (confirmPwd.length > 0 || (showMissingRequired && pwd.length > 0)) {
+      if (!confirmPwd) {
+        issues.push("Confirm password is required.");
+      } else if (pwd !== confirmPwd) {
+        issues.push("Passwords do not match.");
+      }
+    }
+
+    document.querySelectorAll("#password-checklist li").forEach((li) => {
+      const rule = li.getAttribute("data-rule");
+      li.classList.remove("passed", "failed");
+      if (pwd.length > 0) {
+        li.classList.add(checks[rule] ? "passed" : "failed");
+      }
+    });
+
+    const uniqueIssues = [...new Set(issues)];
+    if (uniqueIssues.length > 0) {
+      liveAlert.style.display = "block";
+      liveAlert.innerHTML =
+        "<strong>Validation Notice:</strong><ul>" +
+        uniqueIssues.map((msg) => `<li>${msg}</li>`).join("") +
+        "</ul>";
+    } else {
+      liveAlert.style.display = "none";
+      liveAlert.innerHTML = "";
+    }
+
+    return uniqueIssues;
+  }
+
+  [usernameInput, emailInput, passwordInput, confirmInput].forEach((el) => {
+    el.addEventListener("input", () => evaluateAll(false));
+  });
+
+  form.addEventListener("submit", function (e) {
+    const issues = evaluateAll(true);
+    if (issues.length > 0) {
+      e.preventDefault();
+      liveAlert.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  });
+})();
+</script>
+{% endblock %}
