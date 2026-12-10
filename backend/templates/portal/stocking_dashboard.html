@@ -375,9 +375,18 @@
       </form>
     </div>
 
-    <div class="card">
-      <div class="card-header">
+    <div class="card" id="myRequestsCard">
+      <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
         <span class="card-title">My Requests to Admin</span>
+        <button
+          type="button"
+          class="btn btn-sm"
+          id="refreshRequestsBtn"
+          onclick="refreshMyRequests()"
+          style="display:inline-flex; align-items:center; gap:5px;"
+        >
+          &#x21bb; Refresh
+        </button>
       </div>
       <div class="shelf-scroll-box">
         <table>
@@ -970,6 +979,40 @@ function validateRequestSubmit() {
   return true;
 }
 
+async function refreshMyRequests() {
+  const btn = document.getElementById("refreshRequestsBtn");
+  const currentCard = document.getElementById("myRequestsCard") || (btn ? btn.closest(".card") : null);
+  if (!btn || !currentCard) {
+    window.location.reload();
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = "Refreshing...";
+
+  try {
+    const resp = await fetch(window.location.href, {
+      headers: { "X-Requested-With": "XMLHttpRequest" }
+    });
+    if (!resp.ok) {
+      window.location.reload();
+      return;
+    }
+
+    const html = await resp.text();
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const freshCard = doc.getElementById("myRequestsCard");
+
+    if (freshCard) {
+      currentCard.innerHTML = freshCard.innerHTML;
+    } else {
+      window.location.reload();
+    }
+  } catch (err) {
+    window.location.reload();
+  }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   buildCategoryPills();
 
@@ -999,4 +1042,5 @@ document.addEventListener("click", e => {
   }
 });
 </script>
-{% endblock %}[cite: 9]
+{% endblock %}
+```[cite: 9]
