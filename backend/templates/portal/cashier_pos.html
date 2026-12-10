@@ -46,6 +46,46 @@
     color: #FFFFFF;
   }
 
+  .pos-catalog-subtabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+
+  .pos-subtab-btn {
+    background: #F4F7F5;
+    color: #1B241D;
+    border: 1px solid #CFD8D2;
+    border-radius: 6px;
+    padding: 7px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .pos-subtab-btn.active {
+    background: #1B5E20;
+    border-color: #1B5E20;
+    color: #FFFFFF;
+  }
+
+  .pos-subtab-btn[data-catalog-tab="near_expiry"].active {
+    background: #B45309;
+    border-color: #B45309;
+    color: #FFFFFF;
+  }
+
+  .pos-subtab-pill {
+    font-size: 11px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.1);
+  }
+
   .pos-section {
     display: none;
   }
@@ -116,6 +156,16 @@
     box-shadow: 0 4px 12px rgba(27, 94, 32, 0.08);
   }
 
+  .pos-prod-card.near-expiry-card {
+    background: #FFFDF6;
+    border-color: #F59E0B;
+  }
+
+  .pos-prod-card.near-expiry-card:hover {
+    border-color: #B45309;
+    box-shadow: 0 4px 12px rgba(180, 83, 9, 0.1);
+  }
+
   .pos-prod-card.expired-blocked {
     background: #FFF9F9;
     border-color: #E5A9A9;
@@ -160,6 +210,17 @@
     margin-top: 2px;
   }
 
+  .pos-discount-badge {
+    display: inline-block;
+    background: #FEF3C7;
+    color: #B45309;
+    border: 1px solid #F59E0B;
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+
   .pos-prod-meta {
     display: flex;
     justify-content: space-between;
@@ -169,10 +230,28 @@
     border-top: 1px solid #EEF2EF;
   }
 
+  .pos-price-wrap {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .pos-old-price {
+    font-size: 11.5px;
+    color: #7B877F;
+    text-decoration: line-through;
+    font-weight: 600;
+  }
+
   .pos-price {
     font-size: 15px;
     font-weight: 800;
     color: #1B5E20;
+  }
+
+  .pos-price.discounted {
+    color: #B45309;
   }
 
   .pos-stock-pill {
@@ -208,6 +287,14 @@
 
   .pos-add-btn:hover:not(:disabled) {
     background: #144818;
+  }
+
+  .pos-add-btn.discount-btn {
+    background: #B45309;
+  }
+
+  .pos-add-btn.discount-btn:hover:not(:disabled) {
+    background: #92400E;
   }
 
   .pos-add-btn:disabled {
@@ -333,8 +420,19 @@
     <!-- LEFT: PRODUCT CATALOG -->
     <div class="card">
       <div class="card-header">
-        <span class="card-title">Sellable Product Catalog</span>
+        <span class="card-title" id="catalogSectionTitle">Near Expiry Deals (5% OFF)</span>
         <span id="catalogCountLabel" style="font-size:12px; color:var(--text-muted); font-weight:700;"></span>
+      </div>
+
+      <div class="pos-catalog-subtabs" id="posCatalogSubtabs">
+        <button type="button" class="pos-subtab-btn active" data-catalog-tab="near_expiry" onclick="switchCatalogTab('near_expiry', this)">
+          Near Expiry (5% OFF)
+          <span class="pos-subtab-pill" id="nearExpiryCountBadge">0</span>
+        </button>
+        <button type="button" class="pos-subtab-btn" data-catalog-tab="fresh" onclick="switchCatalogTab('fresh', this)">
+          Fresh Products
+          <span class="pos-subtab-pill" id="freshCountBadge">0</span>
+        </button>
       </div>
 
       <div class="pos-toolbar">
@@ -481,27 +579,37 @@
 
 <!-- CATALOG DATA FROM DJANGO -->
 <div id="posCatalogSource" style="display:none;">
-  {% for p in products %}
+  {% for item in pos_entries %}
     <span class="pos-raw-item"
-      data-id="{{ p.id }}"
-      data-name="{{ p.name }}"
-      data-sku="{{ p.sku }}"
-      data-category="{{ p.category|default:'General' }}"
-      data-price="{{ p.price }}"
-      data-sellable="{{ p.sellable_quantity|default:0 }}"
-      data-status="{{ p.status }}"
-      data-expiry="{{ p.expiry_date|date:'Y-m-d'|default:'' }}"
-      data-image="{% if p.image %}{{ p.image.url }}{% endif %}"></span>
+      data-key="{{ item.key }}"
+      data-id="{{ item.id }}"
+      data-tier="{{ item.tier }}"
+      data-name="{{ item.name }}"
+      data-sku="{{ item.sku }}"
+      data-category="{{ item.category }}"
+      data-price="{{ item.regular_price }}"
+      data-effective-price="{{ item.effective_price }}"
+      data-discount-percent="{{ item.discount_percent }}"
+      data-has-discount="{% if item.has_near_expiry_discount %}1{% else %}0{% endif %}"
+      data-sellable="{{ item.sellable_quantity }}"
+      data-status="{{ item.status }}"
+      data-expiry="{{ item.expiry_date|date:'Y-m-d'|default:'' }}"
+      data-image="{{ item.image_url }}"></span>
   {% endfor %}
 </div>
 
 <script>
 const POS_PRODUCTS = Array.from(document.querySelectorAll("#posCatalogSource .pos-raw-item")).map(el => ({
+  key: el.dataset.key || (el.dataset.id + "-" + (el.dataset.tier || "fresh")),
   id: parseInt(el.dataset.id, 10),
+  tier: el.dataset.tier || "fresh",
   name: el.dataset.name || "",
   sku: el.dataset.sku || "",
   category: el.dataset.category || "General",
-  price: parseFloat(el.dataset.price || "0") || 0,
+  regularPrice: parseFloat(el.dataset.price || "0") || 0,
+  price: parseFloat(el.dataset.effectivePrice || el.dataset.price || "0") || 0,
+  hasNearExpiryDiscount: el.dataset.hasDiscount === "1",
+  discountPercent: parseInt(el.dataset.discountPercent || "0", 10) || 0,
   sellable: parseInt(el.dataset.sellable || "0", 10) || 0,
   status: (el.dataset.status || "").toUpperCase(),
   expiry: el.dataset.expiry || "",
@@ -520,7 +628,9 @@ const POS_CAT_META = {
 };
 
 const POS_TAB_KEY = "shelflife_pos_active_tab_v1";
+const POS_CATALOG_TAB_KEY = "shelflife_pos_catalog_tab_v1";
 const LAST_RECEIPT_KEY = "shelflife_last_receipt_v1";
+let activeCatalogTab = "near_expiry";
 let cart = [];
 
 function getCookie(name) {
@@ -557,6 +667,30 @@ function switchPosTab(tabName, btnEl) {
   try {
     sessionStorage.setItem(POS_TAB_KEY, tabName);
   } catch (e) {}
+}
+
+function switchCatalogTab(tabKey, btnEl) {
+  activeCatalogTab = tabKey === "fresh" ? "fresh" : "near_expiry";
+  document.querySelectorAll("#posCatalogSubtabs .pos-subtab-btn").forEach(b => b.classList.remove("active"));
+  if (btnEl) {
+    btnEl.classList.add("active");
+  } else {
+    const matched = document.querySelector('#posCatalogSubtabs .pos-subtab-btn[data-catalog-tab="' + activeCatalogTab + '"]');
+    if (matched) matched.classList.add("active");
+  }
+
+  const titleEl = document.getElementById("catalogSectionTitle");
+  if (titleEl) {
+    titleEl.textContent = activeCatalogTab === "near_expiry"
+      ? "Near Expiry Deals (5% OFF)"
+      : "Fresh Products";
+  }
+
+  try {
+    sessionStorage.setItem(POS_CATALOG_TAB_KEY, activeCatalogTab);
+  } catch (e) {}
+
+  renderCatalog();
 }
 
 function showPosAlert(msg) {
@@ -609,7 +743,7 @@ function renderCatalog() {
   const cat = document.getElementById("posCategorySelect").value || "ALL";
   const grid = document.getElementById("posProductsGrid");
 
-  const filtered = POS_PRODUCTS.filter(p => {
+  const searchAndCatMatched = POS_PRODUCTS.filter(p => {
     const matchesCat = cat === "ALL" || p.category.toLowerCase() === cat.toLowerCase();
     const matchesQuery = !q ||
       p.name.toLowerCase().includes(q) ||
@@ -618,30 +752,48 @@ function renderCatalog() {
     return matchesCat && matchesQuery;
   });
 
+  const nearExpiryList = searchAndCatMatched.filter(p => p.hasNearExpiryDiscount);
+  const freshList = searchAndCatMatched.filter(p => !p.hasNearExpiryDiscount);
+
+  const nearBadge = document.getElementById("nearExpiryCountBadge");
+  const freshBadge = document.getElementById("freshCountBadge");
+  if (nearBadge) nearBadge.textContent = nearExpiryList.length;
+  if (freshBadge) freshBadge.textContent = freshList.length;
+
+  const filtered = activeCatalogTab === "near_expiry" ? nearExpiryList : freshList;
   document.getElementById("catalogCountLabel").textContent = filtered.length + " item(s)";
 
   if (filtered.length === 0) {
-    grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:28px; color:var(--text-muted);">No matching products found.</div>';
+    const emptyMsg = activeCatalogTab === "near_expiry"
+      ? "No near-expiry discounted products found."
+      : "No fresh products found.";
+    grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:28px; color:var(--text-muted);">' + emptyMsg + '</div>';
     return;
   }
 
   grid.innerHTML = filtered.map(p => {
-    const isExpired = p.status === "EXPIRED" || (p.sellable <= 0 && p.status === "EXPIRED");
     const isOut = p.sellable <= 0;
     const stockClass = isOut ? "out" : (p.sellable <= 5 ? "low" : "");
     const statusBadge = p.status ? '<span class="badge badge-' + p.status + '">' + p.status + "</span>" : "";
+    const discountBadge = p.hasNearExpiryDiscount
+      ? '<span class="pos-discount-badge">' + p.discountPercent + "% OFF</span>"
+      : "";
 
     let btnHtml = "";
-    if (isExpired) {
-      btnHtml = '<button type="button" class="pos-add-btn" disabled>Expired — Blocked</button>';
-    } else if (isOut) {
+    if (isOut) {
       btnHtml = '<button type="button" class="pos-add-btn" disabled>Out of Stock</button>';
+    } else if (p.hasNearExpiryDiscount) {
+      btnHtml = '<button type="button" class="pos-add-btn discount-btn" onclick="addToCart(\'' + p.key + '\')">+ Add (5% Off)</button>';
     } else {
-      btnHtml = '<button type="button" class="pos-add-btn" onclick="addToCart(' + p.id + ')">+ Add to Cart</button>';
+      btnHtml = '<button type="button" class="pos-add-btn" onclick="addToCart(\'' + p.key + '\')">+ Add to Cart</button>';
     }
 
+    const priceHtml = p.hasNearExpiryDiscount
+      ? '<div class="pos-price-wrap"><span class="pos-old-price">' + formatPeso(p.regularPrice) + '</span><span class="pos-price discounted">' + formatPeso(p.price) + "</span></div>"
+      : '<div class="pos-price-wrap"><span class="pos-price">' + formatPeso(p.price) + "</span></div>";
+
     return (
-      '<div class="pos-prod-card ' + (isExpired ? "expired-blocked" : "") + '">' +
+      '<div class="pos-prod-card ' + (p.hasNearExpiryDiscount ? "near-expiry-card" : "") + '">' +
         '<div>' +
           '<div class="pos-prod-top">' +
             renderThumb(p) +
@@ -651,11 +803,11 @@ function renderCatalog() {
               (p.expiry ? '<div class="pos-prod-sku">Earliest Exp: ' + p.expiry + "</div>" : "") +
             "</div>" +
           "</div>" +
-          (statusBadge ? '<div style="margin-top:8px;">' + statusBadge + "</div>" : "") +
+          ((statusBadge || discountBadge) ? '<div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap; align-items:center;">' + discountBadge + statusBadge + "</div>" : "") +
         "</div>" +
         '<div>' +
           '<div class="pos-prod-meta" style="margin-bottom:8px;">' +
-            '<span class="pos-price">' + formatPeso(p.price) + "</span>" +
+            priceHtml +
             '<span class="pos-stock-pill ' + stockClass + '">' + p.sellable + " sellable</span>" +
           "</div>" +
           btnHtml +
@@ -665,21 +817,17 @@ function renderCatalog() {
   }).join("");
 }
 
-function addToCart(productId) {
+function addToCart(itemKey) {
   showPosAlert("");
-  const prod = POS_PRODUCTS.find(p => p.id === productId);
+  const prod = POS_PRODUCTS.find(p => p.key === itemKey);
   if (!prod) return;
 
-  if (prod.status === "EXPIRED") {
-    showPosAlert(prod.name + " (" + prod.sku + ") is EXPIRED and cannot be sold.");
-    return;
-  }
   if (prod.sellable <= 0) {
     showPosAlert(prod.name + " (" + prod.sku + ") has no sellable stock.");
     return;
   }
 
-  const existing = cart.find(c => c.product_id === productId);
+  const existing = cart.find(c => c.key === itemKey);
   const currentQty = existing ? existing.quantity : 0;
   if (currentQty + 1 > prod.sellable) {
     showPosAlert("Only " + prod.sellable + " sellable unit(s) available for " + prod.name + ".");
@@ -690,10 +838,13 @@ function addToCart(productId) {
     existing.quantity += 1;
   } else {
     cart.push({
+      key: prod.key,
       product_id: prod.id,
+      tier: prod.tier,
       name: prod.name,
       sku: prod.sku,
       price: prod.price,
+      hasNearExpiryDiscount: prod.hasNearExpiryDiscount,
       max_sellable: prod.sellable,
       quantity: 1
     });
@@ -701,9 +852,9 @@ function addToCart(productId) {
   renderCart();
 }
 
-function changeCartQty(productId, delta) {
+function changeCartQty(itemKey, delta) {
   showPosAlert("");
-  const idx = cart.findIndex(c => c.product_id === productId);
+  const idx = cart.findIndex(c => c.key === itemKey);
   if (idx === -1) return;
 
   const item = cart[idx];
@@ -719,8 +870,8 @@ function changeCartQty(productId, delta) {
   renderCart();
 }
 
-function removeCartItem(productId) {
-  cart = cart.filter(c => c.product_id !== productId);
+function removeCartItem(itemKey) {
+  cart = cart.filter(c => c.key !== itemKey);
   renderCart();
 }
 
@@ -744,16 +895,17 @@ function renderCart() {
   tbody.innerHTML = cart.map(item => {
     const sub = item.price * item.quantity;
     grandTotal += sub;
+    const discTag = item.hasNearExpiryDiscount ? ' <span class="pos-discount-badge">5% OFF</span>' : "";
     return (
       "<tr>" +
-        '<td><div style="font-weight:700; font-size:13px;">' + item.name + '</div><div style="font-size:11px; color:var(--text-muted);">' + item.sku + " &bull; " + formatPeso(item.price) + "</div></td>" +
+        '<td><div style="font-weight:700; font-size:13px;">' + item.name + discTag + '</div><div style="font-size:11px; color:var(--text-muted);">' + item.sku + " &bull; " + formatPeso(item.price) + "</div></td>" +
         '<td style="text-align:center; white-space:nowrap;">' +
-          '<button type="button" class="qty-mini-btn" onclick="changeCartQty(' + item.product_id + ', -1)">-</button> ' +
+          '<button type="button" class="qty-mini-btn" onclick="changeCartQty(\'' + item.key + '\', -1)">-</button> ' +
           '<span style="font-weight:800; margin:0 6px;">' + item.quantity + "</span> " +
-          '<button type="button" class="qty-mini-btn" onclick="changeCartQty(' + item.product_id + ', 1)">+</button>' +
+          '<button type="button" class="qty-mini-btn" onclick="changeCartQty(\'' + item.key + '\', 1)">+</button>' +
         "</td>" +
         '<td style="text-align:right; font-weight:700;">' + formatPeso(sub) + "</td>" +
-        '<td style="text-align:right;"><button type="button" class="qty-mini-btn" onclick="removeCartItem(' + item.product_id + ')">&times;</button></td>' +
+        '<td style="text-align:right;"><button type="button" class="qty-mini-btn" onclick="removeCartItem(\'' + item.key + '\')">&times;</button></td>' +
       "</tr>"
     );
   }).join("");
@@ -780,7 +932,11 @@ async function submitCheckout() {
         "X-CSRFToken": getCookie("csrftoken")
       },
       body: JSON.stringify({
-        items: cart.map(c => ({ product_id: c.product_id, quantity: c.quantity }))
+        items: cart.map(c => ({
+          product_id: c.product_id,
+          tier: c.tier,
+          quantity: c.quantity
+        }))
       })
     });
 
@@ -817,7 +973,17 @@ async function submitCheckout() {
 }
 
 document.addEventListener("DOMContentLoaded", function() {
-  renderCatalog();
+  try {
+    const savedCatalogTab = sessionStorage.getItem(POS_CATALOG_TAB_KEY);
+    if (savedCatalogTab) {
+      activeCatalogTab = savedCatalogTab === "fresh" ? "fresh" : "near_expiry";
+      switchCatalogTab(activeCatalogTab, null);
+    } else {
+      renderCatalog();
+    }
+  } catch (e) {
+    renderCatalog();
+  }
   renderCart();
   restoreLastReceipt();
   try {

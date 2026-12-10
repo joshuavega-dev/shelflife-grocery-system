@@ -5,7 +5,7 @@ from decimal import Decimal, InvalidOperation
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -16,6 +16,7 @@ from rest_framework.views import APIView
 
 from .models import (
     EXPIRED,
+    NEAR_EXPIRY,
     Batch,
     Product,
     Sale,
@@ -25,6 +26,7 @@ from .models import (
     User,
 )
 from .serializers import SaleSerializer
+from .validators import flatten_field_errors, validate_admin_account_payload
 from .views import BatchViewSet, IsCashier
 
 
@@ -75,6 +77,68 @@ def portal_logout(request):
 
 
 @login_required
+def admin_create_account_view(request):
+    if not _is_admin_user(request.user):
+        messages.error(request, "Admin access is required to create an admin account.")
+        if request.user.role == User.Role.CASHIER:
+            return redirect("cashier_pos")
+        return redirect("stocking_dashboard")
+
+    context = {
+        "form_data": {"username": "", "email": ""},
+        "field_errors": {},
+        "error_messages": [],
+    }
+
+    if request.method == "POST":
+        username = request.POST.get("username", "")
+        email = request.POST.get("email", "")
+        password = request.POST.get("password", "")
+        confirm_password = request.POST.get("confirm_password", "")
+
+        context["form_data"] = {
+            "username": username.strip(),
+            "email": email.strip(),
+        }
+
+        field_errors = validate_admin_account_payload(
+            username=username,
+            email=email,
+            password=password,
+            confirm_password=confirm_password,
+        )
+
+        if field_errors:
+            context["field_errors"] = field_errors
+            context["error_messages"] = flatten_field_errors(field_errors)
+            messages.error(request, "Please fix the validation errors below before creating the admin account.")
+            return render(request, "portal/create_admin.html", context)
+
+        try:
+            with transaction.atomic():
+                create_kwargs = {
+                    "username": username.strip(),
+                    "email": email.strip().lower(),
+                    "password": password,
+                    "is_staff": True,
+                    "is_superuser": True,
+                }
+                if hasattr(User, "Role") and hasattr(User.Role, "ADMIN"):
+                    create_kwargs["role"] = User.Role.ADMIN
+                User.objects.create_user(**create_kwargs)
+        except IntegrityError:
+            context["error_messages"] = ["An account with this username or email already exists."]
+            messages.error(request, "An account with this username or email already exists.")
+            return render(request, "portal/create_admin.html", context)
+
+        messages.success(request, "Admin account created successfully!")
+        context["form_data"] = {"username": "", "email": ""}
+        return render(request, "portal/create_admin.html", context)
+
+    return render(request, "portal/create_admin.html", context)
+
+
+@login_required
 def stocking_dashboard(request):
     if request.user.role == User.Role.CASHIER and not _is_admin_user(request.user):
         messages.warning(request, "Cashier accounts use the POS Register.")
@@ -84,7 +148,7 @@ def stocking_dashboard(request):
     batches = sorted(
         list(Batch.objects.select_related("product").filter(quantity_remaining__gt=0)),
         key=lambda b: (
-            0 if b.status == EXPIRED else (1 if b.status == "NEAR_EXPIRY" else 2),
+            0 if b.status == EXPIRED else (1 if b.status == NEAR_EXPIRY else 2),
             b.expiration_date,
             b.id,
         ),
@@ -399,7 +463,65 @@ def cashier_pos(request):
         messages.warning(request, "Stocking accounts use the Stocker Workstation.")
         return redirect("stocking_dashboard")
 
-    products = list(Product.objects.prefetch_related("batches").order_by("name", "sku"))
+    raw_products = list(Product.objects.prefetch_related("batches").order_by("name", "sku"))
+    pos_entries = []
+
+    for p in raw_products:
+        sellable_batches = sorted(
+            [
+                b
+                for b in p.batches.all()
+                if (b.quantity_remaining or 0) > 0 and b.status != EXPIRED
+            ],
+            key=lambda b: (b.expiration_date is None, b.expiration_date, b.id),
+        )
+
+        near_batches = [b for b in sellable_batches if b.status == NEAR_EXPIRY]
+        fresh_batches = [b for b in sellable_batches if b.status != NEAR_EXPIRY]
+
+        base_price = Decimal(p.price or 0).quantize(Decimal("0.01"))
+        discounted_price = (base_price * Decimal("0.95")).quantize(Decimal("0.01"))
+
+        if near_batches:
+            near_qty = sum(int(b.quantity_remaining or 0) for b in near_batches)
+            earliest_near = next((b.expiration_date for b in near_batches if b.expiration_date), None)
+            pos_entries.append({
+                "key": f"{p.id}-near_expiry",
+                "id": p.id,
+                "tier": "near_expiry",
+                "name": p.name,
+                "sku": p.sku,
+                "category": p.category or "General",
+                "regular_price": f"{base_price:.2f}",
+                "effective_price": f"{discounted_price:.2f}",
+                "has_near_expiry_discount": True,
+                "discount_percent": 5,
+                "sellable_quantity": near_qty,
+                "status": NEAR_EXPIRY,
+                "expiry_date": earliest_near,
+                "image_url": p.image.url if p.image else "",
+            })
+
+        if fresh_batches:
+            fresh_qty = sum(int(b.quantity_remaining or 0) for b in fresh_batches)
+            earliest_fresh = next((b.expiration_date for b in fresh_batches if b.expiration_date), None)
+            pos_entries.append({
+                "key": f"{p.id}-fresh",
+                "id": p.id,
+                "tier": "fresh",
+                "name": p.name,
+                "sku": p.sku,
+                "category": p.category or "General",
+                "regular_price": f"{base_price:.2f}",
+                "effective_price": f"{base_price:.2f}",
+                "has_near_expiry_discount": False,
+                "discount_percent": 0,
+                "sellable_quantity": fresh_qty,
+                "status": fresh_batches[0].status,
+                "expiry_date": earliest_fresh,
+                "image_url": p.image.url if p.image else "",
+            })
+
     recent_sales = list(
         Sale.objects.select_related("cashier")
         .prefetch_related("items")
@@ -411,7 +533,7 @@ def cashier_pos(request):
     ).quantize(Decimal("0.01"))
 
     return render(request, "portal/cashier_pos.html", {
-        "products": products,
+        "pos_entries": pos_entries,
         "recent_sales": recent_sales,
         "store_total_sales": f"{store_total_sales:.2f}",
     })
@@ -486,35 +608,53 @@ class CashierWebCheckoutView(APIView):
                     {"detail": "Quantities must be greater than zero."},
                     status=http.HTTP_400_BAD_REQUEST,
                 )
-            merged[pid] = merged.get(pid, 0) + qty
+            tier = (row.get("tier") or "any").strip().lower()
+            if tier not in ("near_expiry", "fresh", "any"):
+                tier = "any"
+            key = (pid, tier)
+            merged[key] = merged.get(key, 0) + qty
+
+        product_ids = {pid for pid, _ in merged.keys()}
 
         with transaction.atomic():
-            products = {p.id: p for p in Product.objects.filter(id__in=merged)}
+            products = {p.id: p for p in Product.objects.filter(id__in=product_ids)}
             by_product = defaultdict(list)
             locked = (
                 Batch.objects.select_for_update()
                 .select_related("product")
-                .filter(product_id__in=merged, quantity_remaining__gt=0)
+                .filter(product_id__in=product_ids, quantity_remaining__gt=0)
                 .order_by("expiration_date", "id")
             )
             for b in locked:
                 by_product[b.product_id].append(b)
 
             errors, lines = [], []
-            for pid, qty in merged.items():
+            for (pid, tier), qty in merged.items():
                 p = products.get(pid)
                 if p is None:
                     errors.append(f"Product #{pid} no longer exists.")
                     continue
                 live = by_product[pid]
                 sellable = [b for b in live if b.status != EXPIRED]
-                available = sum(b.quantity_remaining for b in sellable)
+                if tier == "near_expiry":
+                    tier_batches = [b for b in sellable if b.status == NEAR_EXPIRY]
+                    tier_label = "Near-Expiry"
+                elif tier == "fresh":
+                    tier_batches = [b for b in sellable if b.status != NEAR_EXPIRY]
+                    tier_label = "Fresh"
+                else:
+                    tier_batches = sellable
+                    tier_label = "Sellable"
+
+                available = sum(b.quantity_remaining for b in tier_batches)
                 if live and not sellable:
                     errors.append(f"{p.name} ({p.sku}) is EXPIRED and cannot be sold.")
                 elif qty > available:
-                    errors.append(f"{p.name} ({p.sku}): only {available} sellable in stock, requested {qty}.")
+                    errors.append(
+                        f"{p.name} ({p.sku}) [{tier_label}]: only {available} in stock, requested {qty}."
+                    )
                 else:
-                    lines.append((p, qty, sellable))
+                    lines.append((p, tier, qty, tier_batches))
 
             if errors:
                 return Response(
@@ -522,39 +662,57 @@ class CashierWebCheckoutView(APIView):
                     status=http.HTTP_400_BAD_REQUEST,
                 )
 
-            sale = Sale.objects.create(cashier=request.user, total=Decimal("0"))
-            total = Decimal("0")
-            for p, qty, sellable in lines:
-                subtotal = p.price * qty
-                SaleItem.objects.create(
-                    sale=sale,
-                    product=p,
-                    sku=p.sku,
-                    product_name=p.name,
-                    quantity=qty,
-                    unit_price=p.price,
-                    subtotal=subtotal,
-                )
-                total += subtotal
+            sale = Sale.objects.create(cashier=request.user, total=Decimal("0.00"))
+            total = Decimal("0.00")
+
+            for p, tier, qty, tier_batches in lines:
                 need = qty
-                for b in sellable:
+                line_subtotal = Decimal("0.00")
+                near_expiry_units = 0
+
+                for b in tier_batches:
                     if need == 0:
                         break
                     take = min(b.quantity_remaining, need)
                     b.quantity_remaining -= take
                     b.save(update_fields=["quantity_remaining"])
+
+                    is_discounted_batch = (b.status == NEAR_EXPIRY)
+                    unit_rate = (
+                        (p.price * Decimal("0.95")).quantize(Decimal("0.01"))
+                        if is_discounted_batch
+                        else p.price
+                    )
+                    if is_discounted_batch:
+                        near_expiry_units += take
+
+                    line_subtotal += unit_rate * take
+                    note_suffix = " (5% Near-Expiry Discount)" if is_discounted_batch else ""
                     StockMovement.objects.create(
                         movement_type=StockMovement.SALE,
                         product=p,
                         batch=b,
                         quantity=take,
-                        notes=f"Sale #{sale.id}",
+                        notes=f"Sale #{sale.id}{note_suffix}",
                         sale=sale,
                         user=request.user,
                     )
                     need -= take
 
-            sale.total = total
+                effective_unit_price = (line_subtotal / Decimal(qty)).quantize(Decimal("0.01"))
+                display_name = f"{p.name} (5% Near-Expiry)" if near_expiry_units > 0 else p.name
+                SaleItem.objects.create(
+                    sale=sale,
+                    product=p,
+                    sku=p.sku,
+                    product_name=display_name,
+                    quantity=qty,
+                    unit_price=effective_unit_price,
+                    subtotal=line_subtotal,
+                )
+                total += line_subtotal
+
+            sale.total = total.quantize(Decimal("0.01"))
             sale.save(update_fields=["total"])
 
         return Response(SaleSerializer(sale).data, status=http.HTTP_201_CREATED)

@@ -5,6 +5,7 @@ from . import web_views
 urlpatterns = [
     path("login/", web_views.portal_login, name="portal_login"),
     path("logout/", web_views.portal_logout, name="portal_logout"),
+    path("admin/create-account/", web_views.admin_create_account_view, name="admin_create_account"),
     path("cashier/", web_views.cashier_pos, name="cashier_pos"),
     path("cashier/checkout/", web_views.cashier_checkout_web, name="cashier_checkout_web"),
     path("pos/sales/download/", web_views.download_sales_report_web, name="download_sales_report_web"),

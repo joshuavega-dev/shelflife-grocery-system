@@ -3,12 +3,13 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.contrib.auth import authenticate
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
 from rest_framework import status as http
 from rest_framework.authtoken.models import Token
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError as DRFValidationError
 from rest_framework.permissions import SAFE_METHODS, BasePermission, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -18,6 +19,8 @@ from .models import (EXPIRED, FRESH, NEAR_EXPIRY, STATUSES, Batch, Product, Sale
                      SaleItem, StockMovement, StockRequest, User)
 from .serializers import (BatchSerializer, ProductSerializer, ReceiveStockSerializer,
                           SaleSerializer, StaffUserSerializer, StockRequestSerializer)
+from .validators import (flatten_field_errors, validate_admin_account_payload,
+                         validate_strong_password_details)
 
 
 class StockingOrAdminWrite(BasePermission):
@@ -440,6 +443,131 @@ class UserManagementViewSet(ModelViewSet):
     queryset = User.objects.filter(is_superuser=False).order_by("-date_joined")
     serializer_class = StaffUserSerializer
     permission_classes = [IsAdminUserRole]
+
+    def _validate_user_request(self, request, instance=None):
+        username = (
+            request.data.get("username")
+            if "username" in request.data
+            else getattr(instance, "username", "")
+        ) or ""
+        email = (
+            request.data.get("email")
+            if "email" in request.data
+            else getattr(instance, "email", "")
+        ) or ""
+        password = request.data.get("password", "")
+        confirm_password = request.data.get("confirm_password", None)
+
+        errors = {}
+        clean_username = username.strip()
+        clean_email = email.strip().lower()
+
+        if not clean_username:
+            errors.setdefault("username", []).append("Username is required.")
+        elif len(clean_username) < 4:
+            errors.setdefault("username", []).append("Username must be at least 4 characters long.")
+        else:
+            qs = User.objects.filter(username__iexact=clean_username)
+            if instance is not None:
+                qs = qs.exclude(pk=instance.pk)
+            if qs.exists():
+                errors.setdefault("username", []).append("An account with this username already exists.")
+
+        if clean_email:
+            qs = User.objects.filter(email__iexact=clean_email)
+            if instance is not None:
+                qs = qs.exclude(pk=instance.pk)
+            if qs.exists():
+                errors.setdefault("email", []).append("An account with this email address already exists.")
+
+        if instance is None or password:
+            pwd_errors = validate_strong_password_details(
+                password=password,
+                confirm_password=confirm_password,
+                username=clean_username,
+                email=clean_email,
+            )
+            if pwd_errors:
+                errors["password"] = pwd_errors
+
+        if errors:
+            raise DRFValidationError({
+                "detail": "Account validation failed.",
+                "errors": errors,
+                "error_list": flatten_field_errors(errors),
+            })
+
+    def perform_create(self, serializer):
+        self._validate_user_request(self.request, instance=None)
+        role = (self.request.data.get("role") or "").strip().lower()
+        is_admin = role == "admin"
+        serializer.save(is_staff=is_admin, is_superuser=is_admin)
+
+    def perform_update(self, serializer):
+        self._validate_user_request(self.request, instance=serializer.instance)
+        serializer.save()
+
+    @action(detail=False, methods=["post"], url_path="create-admin")
+    def create_admin(self, request):
+        username = request.data.get("username", "")
+        email = request.data.get("email", "")
+        password = request.data.get("password", "")
+        confirm_password = request.data.get("confirm_password", "")
+
+        field_errors = validate_admin_account_payload(
+            username=username,
+            email=email,
+            password=password,
+            confirm_password=confirm_password,
+        )
+        if field_errors:
+            return Response(
+                {
+                    "success": False,
+                    "message": "Admin account creation failed. Please fix the validation errors.",
+                    "errors": field_errors,
+                    "error_list": flatten_field_errors(field_errors),
+                },
+                status=http.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            with transaction.atomic():
+                create_kwargs = {
+                    "username": username.strip(),
+                    "email": email.strip().lower(),
+                    "password": password,
+                    "is_staff": True,
+                    "is_superuser": True,
+                }
+                if hasattr(User, "Role") and hasattr(User.Role, "ADMIN"):
+                    create_kwargs["role"] = User.Role.ADMIN
+                admin_user = User.objects.create_user(**create_kwargs)
+        except IntegrityError:
+            return Response(
+                {
+                    "success": False,
+                    "message": "An account with this username or email already exists.",
+                    "errors": {"non_field_errors": ["An account with this username or email already exists."]},
+                    "error_list": ["An account with this username or email already exists."],
+                },
+                status=http.HTTP_400_BAD_REQUEST,
+            )
+
+        return Response(
+            {
+                "success": True,
+                "message": "Admin account created successfully!",
+                "user": {
+                    "id": admin_user.id,
+                    "username": admin_user.username,
+                    "email": admin_user.email,
+                    "is_staff": admin_user.is_staff,
+                    "is_superuser": admin_user.is_superuser,
+                },
+            },
+            status=http.HTTP_201_CREATED,
+        )
 
     @action(detail=True, methods=["post"], url_path="toggle-active")
     def toggle_active(self, request, pk=None):
