@@ -96,9 +96,11 @@ def _evaluate_client_password(pwd: str, confirm_pwd: str, username: str = "", em
     return issues
 
 
-def _extract_api_error_lines(exc: ApiError) -> list[str]:
+def _extract_api_error_lines(exc: ApiError, role: str = "") -> list[str]:
     messages: list[str] = []
     candidates = []
+    is_admin_role = str(role or "").strip().lower() == "admin"
+
     for attr in ("payload", "data", "detail", "errors"):
         val = getattr(exc, attr, None)
         if val is not None:
@@ -111,33 +113,53 @@ def _extract_api_error_lines(exc: ApiError) -> list[str]:
         except Exception:
             pass
 
-    def _collect(obj):
+    def _normalize_msg(text: str, from_email_field: bool = False) -> str:
+        clean = str(text).strip()
+        if not clean:
+            return ""
+        low = clean.lower()
+        if is_admin_role and (
+            from_email_field
+            or "email address is required" in low
+            or "email is required" in low
+            or "enter a valid email" in low
+            or ("email" in low and ("required" in low or "valid" in low))
+        ):
+            return "Email Required for admin"
+        return clean
+
+    def _add(text: str, from_email_field: bool = False):
+        norm = _normalize_msg(text, from_email_field=from_email_field)
+        if norm and norm not in messages:
+            messages.append(norm)
+
+    def _collect(obj, from_email_field: bool = False):
         if isinstance(obj, str):
-            txt = obj.strip()
-            if txt and txt not in messages:
-                messages.append(txt)
+            _add(obj, from_email_field=from_email_field)
         elif isinstance(obj, list):
             for item in obj:
-                _collect(item)
+                _collect(item, from_email_field=from_email_field)
         elif isinstance(obj, dict):
             if isinstance(obj.get("error_list"), list):
                 for item in obj["error_list"]:
-                    _collect(item)
+                    _collect(item, from_email_field=from_email_field)
             if isinstance(obj.get("errors"), dict):
-                for f_msgs in obj["errors"].values():
-                    _collect(f_msgs)
+                for field_name, f_msgs in obj["errors"].items():
+                    is_email_key = str(field_name).strip().lower() == "email"
+                    _collect(f_msgs, from_email_field=is_email_key)
             for k, v in obj.items():
                 if k in ("error_list", "errors"):
                     continue
                 if k == "detail" and str(v).strip() == "Account validation failed." and messages:
                     continue
-                _collect(v)
+                is_email_key = str(k).strip().lower() == "email"
+                _collect(v, from_email_field=is_email_key)
 
     for c in candidates:
         _collect(c)
 
     if not messages and str(exc).strip():
-        messages.append(str(exc).strip())
+        _add(str(exc).strip())
 
     return messages or ["Account validation failed."]
 
@@ -888,7 +910,7 @@ class AdminView(ttk.Frame):
                         email=email,
                     )
         except ApiError as exc:
-            err_lines = _extract_api_error_lines(exc)
+            err_lines = _extract_api_error_lines(exc, role=role)
             return messagebox.showerror(
                 "Could not create account",
                 "\n".join(f"• {msg}" for msg in err_lines),
@@ -978,3 +1000,6 @@ class AdminView(ttk.Frame):
             return self.app.handle_error(exc, "Rejection failed", self)
         messagebox.showinfo("Rejected", f"Stock Request #{req_id} has been rejected.", parent=self)
         self.refresh_all()
+
+
+

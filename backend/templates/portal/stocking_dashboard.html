@@ -269,7 +269,6 @@
 <div class="stocker-header">
   <div>
     <h1>ShelfLife Stocker Workstation</h1>
-    <p>Grocery Inventory &amp; Expiration Monitoring System — Requests, FEFO Batches, Adjustments &amp; Wastage.</p>
   </div>
 
   <div class="stocker-tabs" id="stockerTabs">
@@ -308,7 +307,7 @@
         <div id="restockProductGroup" class="form-group predict-wrap">
           <label for="req_product_search">Search Product to Restock</label>
           <div class="cat-filter-strip" id="reqCatPills"></div>
-          <input type="text" id="req_product_search" placeholder="Type e.g. Chick, Brisket, Tuna, Milk..." autocomplete="off" oninput="onReqSearchInput()" onfocus="renderRestockDropdown()">
+          <input type="text" id="req_product_search" autocomplete="off" oninput="onReqSearchInput()" onfocus="renderRestockDropdown()">
           <input type="hidden" id="req_product" name="product_id">
           <div id="restockPredictList" class="predict-list"></div>
 
@@ -327,11 +326,11 @@
         <div id="newProductGroup" style="display:none;">
           <div class="form-group">
             <label for="new_sku">New Product SKU</label>
-            <input type="text" id="new_sku" name="new_sku" placeholder="e.g. PH-MEAT-007" oninput="persistRequestDraft()">
+            <input type="text" id="new_sku" name="new_sku" oninput="persistRequestDraft()">
           </div>
           <div class="form-group predict-wrap">
             <label for="new_name">New Product Name</label>
-            <input type="text" id="new_name" name="new_name" placeholder="e.g. Pork Spareribs 1kg" autocomplete="off" oninput="onNewNameInput()" onfocus="renderNewProductHints()">
+            <input type="text" id="new_name" name="new_name" autocomplete="off" oninput="onNewNameInput()" onfocus="renderNewProductHints()">
             <div id="newProductPredictList" class="predict-list"></div>
           </div>
           <div class="form-group">
@@ -348,7 +347,7 @@
           </div>
           <div class="form-group">
             <label for="new_price">Suggested Selling Price (PHP)</label>
-            <input type="number" step="0.01" min="0" id="new_price" name="new_price" placeholder="e.g. 240.00" oninput="persistRequestDraft()">
+            <input type="number" step="0.01" min="0" id="new_price" name="new_price" oninput="persistRequestDraft()">
           </div>
           <div class="form-group">
             <label for="new_image">Product Image (Optional)</label>
@@ -358,7 +357,7 @@
 
         <div class="form-group">
           <label for="requested_qty">Requested Quantity</label>
-          <input type="number" id="requested_qty" name="requested_qty" min="1" placeholder="e.g. 25" oninput="persistRequestDraft()">
+          <input type="number" id="requested_qty" name="requested_qty" min="1" oninput="persistRequestDraft()">
         </div>
 
         <div class="form-group">
@@ -368,7 +367,7 @@
 
         <div class="form-group">
           <label for="notes">Note for Admin</label>
-          <textarea id="notes" name="notes" rows="2" placeholder="Reason for restock or new item request..." oninput="persistRequestDraft()"></textarea>
+          <textarea id="notes" name="notes" rows="2" oninput="persistRequestDraft()"></textarea>
         </div>
 
         <button type="submit" class="btn-amber-action" style="width:100%;">Submit Request to Admin</button>
@@ -472,7 +471,7 @@
 
         <div class="form-group">
           <label for="adj_qty">Quantity</label>
-          <input type="number" id="adj_qty" name="qty" min="1" placeholder="e.g. 3" required>
+          <input type="number" id="adj_qty" name="qty" min="1" required>
         </div>
 
         <div class="form-group">
@@ -482,7 +481,7 @@
 
         <div class="form-group">
           <label for="adj_notes">Notes</label>
-          <textarea id="adj_notes" name="notes" rows="2" placeholder="Optional details for audit trail..."></textarea>
+          <textarea id="adj_notes" name="notes" rows="2"></textarea>
         </div>
 
         <button type="submit" class="btn btn-green" style="width:100%;">Apply Stock Adjustment</button>
@@ -1043,4 +1042,5 @@ document.addEventListener("click", e => {
 });
 </script>
 {% endblock %}
-```[cite: 9]
+
+

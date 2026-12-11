@@ -102,7 +102,7 @@ class LoginView(ttk.Frame):
 
         tk.Label(
             card,
-            text="Adminoy Username",
+            text="Admin Username",
             bg=COLORS["card"],
             fg=COLORS["text"],
             font=("Segoe UI", 9, "bold"),
