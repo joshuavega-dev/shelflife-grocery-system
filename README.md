@@ -13,3 +13,24 @@ Inventory, batch expiration tracking (FEFO), and Cashier POS system built with D
 
   - cd ..\desktop_app
   - py main.py
+
+
+
+
+
+Reset Sequence
+cd ..\backend
+.\venv\Scripts\Activate.ps1
+
+py -c "import sqlite3; conn = sqlite3.connect('db.sqlite3'); cur = conn.cursor(); cur.execute(\"DELETE FROM sqlite_sequence WHERE name IN ('inventory_user', 'auth_user')\"); conn.commit(); conn.close(); print('Sequence reset done')"
+
+
+@'
+import sqlite3
+conn = sqlite3.connect('db.sqlite3')
+cur = conn.cursor()
+cur.execute("DELETE FROM sqlite_sequence WHERE name IN ('inventory_user', 'auth_user')")
+conn.commit()
+conn.close()
+print("Sequence reset done")
+'@ | py -
